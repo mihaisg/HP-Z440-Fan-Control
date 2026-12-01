@@ -47,15 +47,50 @@ Download the exe from [**GitHub Releases**](https://github.com/mihaisg/HP-Z440-F
 
 The application verifies that the system is an HP Z440 via WMI and the BIOS registry key, then communicates with the **NPCD379H** Super I/O Hardware Monitor across its 16-page I/O port window (`0x0800–0x08FE` with page selection at `0x08FF`) using `inpoutx64.dll`. All hardware transactions are serialized under the `Global\HPZ_EC_Mailbox_Lock` named mutex (with a local lock fallback), retry transient `0xFF` turnaround reads once, and bracket Page 1 writes by clearing bit 0 of the Page 0 Host Write Control register (`0x04`) to unlock writes and setting bit 0 to commit and relock.
 
-| Page | Offset | Register | Purpose |
-| :--- | :--- | :--- | :--- |
-| 0 | `0x04` | Host Write Control | Bit 0 unlocked (`0`) before Page 1 writes and committed (`1`) after |
-| 0 | `0x50` / `0x54` | CPU / Ambient Temp | Thermal sensor readings in °C |
-| 0 | `0x64` / `0x66` | Memory Fan 1 / 2 Tach | 16-bit little-endian RPM counters (`lo` + `hi << 8`) |
-| 0 | `0x6A` / `0x6E` / `0x72` | Rear / Front / CPU Tach | 16-bit little-endian RPM counters (`lo` + `hi << 8`) |
-| 1 | `0x98` / `0x9A` | CPU / Memory PWM | Duty-cycle registers (`0x9A` drives both Memory fans) |
-| 1 | `0x9C` / `0x9D` | Rear / Front PWM | Duty-cycle registers for Rear exhaust and Front PCIe fans |
-| 1 | `0xA9` | Rear Coupling Mask | `0x03` links BIOS coupling; `0x00` unlinks all four PWM channels |
+application modifies physical fan RPM exclusively by writing 8-bit PWM duty values to **Page 1** of the NPCD379H Hardware Monitor (`0x0800–0x08FF` I/O window); it never writes directly to the **Page 0** RPM registers, which are read-only tachometer counters.
+
+### 1. Write Addresses (Unlocking, Decoupling & Fan Speed Control)
+
+Every speed change or decoupling command writes to the following x86 I/O ports (`0x0800 + offset`):
+
+| Function | x86 I/O Port | HWM Page & Offset | Constant in `Variables.cs` | Values Written |
+| :--- | :--- | :--- | :--- | :--- |
+| **Page Selector** | `0x08FF` | Global (`0xFF`) | `HwmPagePort` | `0x00` selects Page 0; `0x01` selects Page 1 |
+| **Host Write Lock / Commit** | `0x0804` | Page 0, `0x04` | `RegHostWriteCtrl` | Clear bit 0 (`ctrl & 0xFE`) to unlock Page 1 writes; set bit 0 (`ctrl \| 0x01`) on Page 0 to commit |
+| **Decouple / Re-couple BIOS** | `0x08A9` | Page 1, `0xA9` | `RegRearCoupleMask` | `0x00` unlinks Rear from CPU/Front; `0x03` restores HP BIOS coupling |
+| **CPU Fan Speed (PWM)** | `0x0898` | Page 1, `0x98` | `RegPwmCpu` | `0x0D` (5% floor) to `0x80` (100% ceiling); `0x25` fallback restore |
+| **Memory Fans 1 & 2 Speed (PWM)** | `0x089A` | Page 1, `0x9A` | `RegPwmMem` | `0x0D` (5% floor) to `0xCC` (100% ceiling); `0x2C` fallback restore |
+| **Rear Exhaust Speed (PWM)** | `0x089C` | Page 1, `0x9C` | `RegPwmRear` | `0x0D` (5% floor) to `0x80` (100% ceiling); `0x23` fallback restore |
+| **Front PCIe Speed (PWM)** | `0x089D` | Page 1, `0x9D` | `RegPwmFront` | `0x0D` (5% floor) to `0x80` (100% ceiling); `0x25` fallback restore |
+
+---
+
+### 2. Exact Port Sequence When Changing Speed or Decoupling
+
+Whenever `SetSinglePwm`, `ApplyAllPwms`, or `RestoreBiosDefaults` runs in `Z440Hardware.cs`, it executes this exact sequence under `Global\HPZ_EC_Mailbox_Lock`:
+
+1. Write `0x00` to `0x08FF` to select **Page 0**.
+2. Read `0x0804` (`RegHostWriteCtrl`) and write back `ctrl & 0xFE` to unlock host writes.
+3. Write `0x01` to `0x08FF` to switch to **Page 1**.
+4. Write `0x00` to `0x08A9` to decouple the channels (or `0x03` when restoring BIOS mode).
+5. Write the target PWM byte (`0x0D`–`0x80` or `0x0D`–`0xCC`) to `0x0898`, `0x089A`, `0x089C`, and/or `0x089D`.
+6. Write `0x00` to `0x08FF` to return to **Page 0**, then write `ctrl | 0x01` to `0x0804` to commit the new speeds and relock the controller.
+
+---
+
+### 3. Read-Only RPM & Thermal Addresses (Feedback & Curve Input)
+
+To read back the resulting fan RPMs (16-bit little-endian pairs) and drive the 4-point custom curve, `PollAll()` reads these **Page 0** ports:
+
+| Sensor / Tachometer | x86 I/O Ports | HWM Page & Offset | Constant in `Variables.cs` | Role in App |
+| :--- | :--- | :--- | :--- | :--- |
+| **Memory Fan 1 RPM** | `0x0864`, `0x0865` | Page 0, `0x64` (lo) & `0x65` (hi) | `RegTachMem1` | Read-only RPM feedback (`0x089A` controls its speed) |
+| **Memory Fan 2 RPM** | `0x0866`, `0x0867` | Page 0, `0x66` (lo) & `0x67` (hi) | `RegTachMem2` | Read-only RPM feedback (`0x089A` controls its speed) |
+| **Rear Exhaust RPM** | `0x086A`, `0x086B` | Page 0, `0x6A` (lo) & `0x6B` (hi) | `RegTachRear` | Read-only RPM feedback (`0x089C` controls its speed) |
+| **Front PCIe RPM** | `0x086E`, `0x086F` | Page 0, `0x6E` (lo) & `0x6F` (hi) | `RegTachFront` | Read-only RPM feedback (`0x089D` controls its speed) |
+| **CPU Cooler RPM** | `0x0872`, `0x0873` | Page 0, `0x72` (lo) & `0x73` (hi) | `RegTachCpu` | Read-only RPM feedback (`0x0898` controls its speed) |
+| **CPU Temperature** | `0x0850` | Page 0, `0x50` | `RegTempCpu` | Read-only °C input used by Custom Curve mode to calculate PWM |
+| **Ambient Temperature** | `0x0854` | Page 0, `0x54` | `RegTempAmbient` | Read-only °C chassis intake telemetry |
 
 Writing manual or curve speeds clears Page 1 `0xA9` from `0x03` to `0x00` so each PWM channel can be driven independently, while enforcing a `0x0D` hardware floor and scaling 5%–100% UI percentages linearly up to the Z440's measured 100% PWM ceilings (`0x80` for CPU, Rear, and Front; `0xCC` for Memory). Telemetry polling filters isolated zero-RPM dropouts, queries HP's `root\HP\InstrumentedBIOS` WMI namespace for the 6-step `FAN Idle Mode` bar (`------` to `++++++`) with an EC boot-floor fallback, evaluates the 4-point curve with a 2 °C ramp-down hysteresis band, and saves profiles atomically via a temporary file before replacing `Z440_FanProfile.json`.
 
