@@ -47,7 +47,7 @@ Download the exe from [**GitHub Releases**](https://github.com/mihaisg/HP-Z440-F
 
 The application verifies that the system is an HP Z440 via WMI and the BIOS registry key, then communicates with the **NPCD379H** Super I/O Hardware Monitor across its 16-page I/O port window (`0x0800–0x08FE` with page selection at `0x08FF`) using `inpoutx64.dll`. All hardware transactions are serialized under the `Global\HPZ_EC_Mailbox_Lock` named mutex (with a local lock fallback), retry transient `0xFF` turnaround reads once, and bracket Page 1 writes by clearing bit 0 of the Page 0 Host Write Control register (`0x04`) to unlock writes and setting bit 0 to commit and relock.
 
-application modifies physical fan RPM exclusively by writing 8-bit PWM duty values to **Page 1** of the NPCD379H Hardware Monitor (`0x0800–0x08FF` I/O window); it never writes directly to the **Page 0** RPM registers, which are read-only tachometer counters.
+The application modifies physical fan RPM exclusively by writing 8-bit PWM duty values to **Page 1** of the NPCD379H Hardware Monitor (`0x0800–0x08FF` I/O window); it never writes directly to the **Page 0** RPM registers, which are read-only tachometer counters.
 
 ### 1. Write Addresses (Unlocking, Decoupling & Fan Speed Control)
 
