@@ -1,0 +1,9 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Project Path="HP-Z440-FanControl.csproj" Id="0c263d41-794d-4e3c-9f0c-b1a1f69000ce">
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
+</Solution>
