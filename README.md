@@ -1,3 +1,6 @@
+## Website
+ [**HP-Z440-Fan-Control**](https://mihaisg.github.io/HP-Z440-Fan-Control)
+
 ## Disclaimer
 
 > **Caution:** This software communicates directly with motherboard hardware via low-level I/O ports and overrides firmware-managed fan control. It is provided "as is", without warranty of any kind. By using this utility, you assume full responsibility for system stability, thermal management, and hardware integrity.
@@ -38,7 +41,7 @@ Click **Save Profile (JSON)** to store your custom curve points to `%LOCALAPPDAT
 <img width="1259" height="934" alt="5" src="https://github.com/user-attachments/assets/c73f9a57-acfe-42ff-a943-38b574ec4e85" />
 
 ## Download
-Download the exe from GitHub release or compile the exe with Visual Studio 2026.
+Download the exe from [**GitHub Releases**](https://github.com/mihaisg/HP-Z440-Fan-Control/releases) or compile the exe with Visual Studio 2026.
 
 ## Technical Details
 
