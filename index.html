@@ -3,28 +3,27 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HP Z440 Fan Control</title>
+    <meta name="description" content="Native Fluent UI fan monitoring, unified per-fan curves, live telemetry graphs, and 85 °C thermal safety exclusively for the HP Z440 Workstation (212B).">
+    <title>HP Z440 Fan Control v2.0</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2360cdff' d='M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm0-9C9.5 2 8.2 3.8 8.8 6.1c.4 1.5 1.3 2.7 2.2 3.4-.9-.2-2.2-.2-3.7.2C5 10.3 3.2 9 3.2 6.5 2.4 7.8 2 9.4 2 11c0 2.5 1.8 3.8 4.1 3.2 1.5-.4 2.7-1.3 3.4-2.2-.2.9-.2 2.2.2 3.7.6 2.3-.7 4.1-3.2 4.1 1.3.8 2.9 1.2 4.5 1.2 2.5 0 3.8-1.8 3.2-4.1-.4-1.5-1.3-2.7-2.2-3.4.9.2 2.2.2 3.7-.2 2.3-.6 4.1.7 4.1 3.2.8-1.3 1.2-2.9 1.2-4.5 0-2.5-1.8-3.8-4.1-3.2-1.5.4-2.7 1.3-3.4 2.2.2-.9.2-2.2-.2-3.7-.6-2.3.7-4.1 3.2-4.1C15.2 2.4 13.6 2 12 2z'/%3E%3C/svg%3E">
     <style>
-      /* --- Hamburger Button --- */
-      .hamburger-btn {
-        display: none;
-        background: none;
-        border: none;
-        color: var(--text-primary);
-        cursor: pointer;
-        padding: 4px;
-        transition: color 0.2s;
-      }
-
-      .hamburger-btn:hover {
-        color: var(--accent-color);
-      }
-
-      .hamburger-btn svg {
-        width: 28px;
-        height: 28px;
-        fill: currentColor;
+      /* --- Fluent Design System Variables --- */
+      :root {
+        --bg-base: #141414;
+        --bg-surface: #1e1e1e;
+        --bg-surface-elevated: #282828;
+        --bg-surface-hover: #323232;
+        --border-color: rgba(255, 255, 255, 0.08);
+        --border-light: rgba(255, 255, 255, 0.16);
+        --accent-color: #60cdff;
+        --accent-hover: #4fb9e8;
+        --accent-green: #22c55e;
+        --accent-amber: #f59e0b;
+        --text-primary: #ffffff;
+        --text-secondary: rgba(255, 255, 255, 0.72);
+        --text-muted: rgba(255, 255, 255, 0.5);
+        --radius-sm: 8px;
+        --radius-md: 12px;
       }
 
       /* --- Light Theme Overrides --- */
@@ -32,79 +31,40 @@
         --bg-base: #f3f3f3;
         --bg-surface: #ffffff;
         --bg-surface-elevated: #fbfbfb;
-        --bg-surface-hover: #f0f0f0;
+        --bg-surface-hover: #efefef;
         --border-color: rgba(0, 0, 0, 0.08);
-        --border-light: rgba(0, 0, 0, 0.15);
+        --border-light: rgba(0, 0, 0, 0.16);
         --accent-color: #0067c0;
         --accent-hover: #005a9e;
         --text-primary: #141414;
-        --text-secondary: rgba(0, 0, 0, 0.65);
-        --text-muted: rgba(0, 0, 0, 0.45);
+        --text-secondary: rgba(0, 0, 0, 0.68);
+        --text-muted: rgba(0, 0, 0, 0.48);
       }
 
       html[data-theme="light"] nav {
-        background: rgba(243, 243, 243, 0.85);
+        background: rgba(243, 243, 243, 0.88);
       }
 
-      html[data-theme="light"] .code-box {
-        background-color: #f6f8fa;
-        border-color: #d0d7de;
-        color: #0550ae;
+      html[data-theme="light"] .btn-primary {
+        color: #ffffff;
       }
 
-      html[data-theme="light"] .code-comment {
-        color: #6e7781;
+      html[data-theme="light"] .brand-icon {
+        color: #ffffff;
       }
 
-      /* --- Theme Toggle Button Styling --- */
-      .theme-btn {
-        background: none;
-        border: none;
-        color: var(--text-secondary);
-        cursor: pointer;
-        margin-left: 24px;
-        padding: 8px;
-        border-radius: 50%;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        transition: all 0.2s ease;
-        vertical-align: middle;
-      }
-
-      .theme-btn:hover {
-        color: var(--text-primary);
-        background: var(--bg-surface-elevated);
-      }
-
-      .theme-btn svg {
-        width: 20px;
-        height: 20px;
-        fill: currentColor;
-      }
-
-      /* Fluent Design System Variables */
-      :root {
-        --bg-base: #141414;
-        --bg-surface: #1e1e1e;
-        --bg-surface-elevated: #282828;
-        --bg-surface-hover: #323232;
-        --border-color: rgba(255, 255, 255, 0.08);
-        --border-light: rgba(255, 255, 255, 0.15);
-        --accent-color: #60cdff;
-        --accent-hover: #4fb9e8;
-        --text-primary: #ffffff;
-        --text-secondary: rgba(255, 255, 255, 0.7);
-        --text-muted: rgba(255, 255, 255, 0.5);
-        --radius-sm: 6px;
-        --radius-md: 12px;
-        --radius-lg: 16px;
+      html[data-theme="light"] code {
+        background: rgba(0, 0, 0, 0.06);
       }
 
       * {
         box-sizing: border-box;
         margin: 0;
         padding: 0;
+      }
+
+      html {
+        scroll-behavior: smooth;
       }
 
       body {
@@ -115,29 +75,26 @@
         overflow-x: hidden;
       }
 
-      .hero-badge {
-        display: inline-block;
-        padding: 6px 18px;
-        background-color: rgba(96, 205, 255, 0.1);
-        border: 1px solid rgba(96, 205, 255, 0.2);
-        border-radius: 30px;
-        font-size: 1.5rem;
-        color: var(--accent-color);
-        margin-bottom: 24px;
-        font-weight: 600;
-        letter-spacing: 0.5px;
+      code {
+        font-family: 'Consolas', 'Cascadia Code', monospace;
+        font-size: 0.9em;
+        background: rgba(255, 255, 255, 0.08);
+        padding: 2px 6px;
+        border-radius: 4px;
       }
 
       /* --- Typography & Utilities --- */
-      h1,
-      h2,
-      h3 {
+      h1, h2, h3, h4 {
         font-weight: 600;
         line-height: 1.3;
       }
 
       .text-accent {
         color: var(--accent-color);
+      }
+
+      .text-secondary {
+        color: var(--text-secondary);
       }
 
       .text-center {
@@ -151,7 +108,8 @@
       }
 
       .section-padding {
-        padding: 100px 0;
+        padding: 96px 0;
+        scroll-margin-top: 72px;
       }
 
       /* --- Navigation --- */
@@ -162,8 +120,8 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 16px 48px;
-        background: rgba(20, 20, 20, 0.85);
+        padding: 14px 48px;
+        background: rgba(20, 20, 20, 0.86);
         backdrop-filter: blur(12px);
         -webkit-backdrop-filter: blur(12px);
         border-bottom: 1px solid var(--border-color);
@@ -174,8 +132,20 @@
         display: flex;
         align-items: center;
         gap: 12px;
-        font-size: 1.1rem;
+        font-size: 1.05rem;
         font-weight: 600;
+        text-decoration: none;
+        color: var(--text-primary);
+      }
+
+      .brand-version {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(34, 197, 94, 0.14);
+        color: var(--accent-green);
+        border: 1px solid rgba(34, 197, 94, 0.3);
       }
 
       .brand-icon {
@@ -206,20 +176,66 @@
         gap: 8px;
         color: var(--text-secondary);
         text-decoration: none;
-        margin-left: 32px;
+        margin-left: 28px;
         font-size: 0.95rem;
         font-weight: 500;
-        transition: 0.2s;
+        transition: color 0.2s;
       }
 
       .nav-links a svg {
-        width: 18px;
-        height: 18px;
+        width: 17px;
+        height: 17px;
         fill: currentColor;
       }
 
       .nav-links a:hover {
         color: var(--text-primary);
+      }
+
+      /* --- Hamburger & Theme Buttons --- */
+      .hamburger-btn {
+        display: none;
+        background: none;
+        border: none;
+        color: var(--text-primary);
+        cursor: pointer;
+        padding: 4px;
+        transition: color 0.2s;
+      }
+
+      .hamburger-btn:hover {
+        color: var(--accent-color);
+      }
+
+      .hamburger-btn svg {
+        width: 28px;
+        height: 28px;
+        fill: currentColor;
+      }
+
+      .theme-btn {
+        background: none;
+        border: none;
+        color: var(--text-secondary);
+        cursor: pointer;
+        margin-left: 24px;
+        padding: 8px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+      }
+
+      .theme-btn:hover {
+        color: var(--text-primary);
+        background: var(--bg-surface-elevated);
+      }
+
+      .theme-btn svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
       }
 
       /* --- Buttons --- */
@@ -228,9 +244,9 @@
         align-items: center;
         justify-content: center;
         gap: 10px;
-        padding: 12px 28px;
+        padding: 12px 26px;
         border-radius: var(--radius-sm);
-        font-size: 1rem;
+        font-size: 0.98rem;
         font-weight: 600;
         text-decoration: none;
         cursor: pointer;
@@ -245,7 +261,8 @@
 
       .btn-primary:hover {
         background-color: var(--accent-hover);
-        box-shadow: 0 4px 14px rgba(96, 205, 255, 0.3);
+        box-shadow: 0 6px 18px rgba(96, 205, 255, 0.28);
+        transform: translateY(-1px);
       }
 
       .btn-secondary {
@@ -257,48 +274,136 @@
       .btn-secondary:hover {
         background-color: var(--bg-surface-hover);
         border-color: var(--text-secondary);
+        transform: translateY(-1px);
       }
 
       /* --- Hero Section --- */
       .hero {
-        padding: 180px 24px 80px 24px;
+        padding: 156px 24px 80px 24px;
         text-align: center;
-        max-width: 920px;
+        max-width: 1120px;
         margin: 0 auto;
+        position: relative;
+      }
+
+      .hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 16px;
+        background-color: rgba(96, 205, 255, 0.1);
+        border: 1px solid rgba(96, 205, 255, 0.24);
+        border-radius: 999px;
+        font-size: 0.92rem;
+        color: var(--accent-color);
+        margin-bottom: 24px;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+      }
+
+      .hero-badge-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent-green);
+        box-shadow: 0 0 8px var(--accent-green);
       }
 
       .hero h1 {
-        font-size: 3.6rem;
-        margin-bottom: 24px;
-        letter-spacing: -0.02em;
+        font-size: 3.4rem;
+        max-width: 860px;
+        margin: 0 auto 20px auto;
+        letter-spacing: -0.025em;
       }
 
-      .hero p {
-        font-size: 1.2rem;
+      .hero > p {
+        font-size: 1.15rem;
         color: var(--text-secondary);
-        margin-bottom: 40px;
+        max-width: 760px;
+        margin: 0 auto 32px auto;
+      }
+
+      .hero-meta {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 32px;
+      }
+
+      .meta-pill {
+        font-size: 0.84rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        padding: 5px 12px;
+        border-radius: 999px;
       }
 
       .hero-actions {
         display: flex;
-        gap: 16px;
+        gap: 14px;
         justify-content: center;
         flex-wrap: wrap;
       }
 
-      /* --- Core Pillars Grid --- */
-      .grid-2 {
+      /* --- Hero Gallery (7 Screenshots) --- */
+      .hero-gallery {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 24px;
-        margin-top: 40px;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 18px;
+        margin-top: 60px;
+      }
+
+      .gallery-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        overflow: hidden;
+        cursor: pointer;
+        transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        text-align: left;
+      }
+
+      .gallery-card:hover {
+        transform: translateY(-4px);
+        border-color: var(--accent-color);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      }
+
+      .gallery-card img {
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        object-fit: cover;
+        display: block;
+        background-color: var(--bg-surface-elevated);
+      }
+
+      .gallery-caption {
+        padding: 10px 12px;
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        border-top: 1px solid var(--border-color);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      /* --- Core Pillars Grid --- */
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 22px;
+        margin-top: 44px;
       }
 
       .card {
         background-color: var(--bg-surface);
         border: 1px solid var(--border-color);
         border-radius: var(--radius-md);
-        padding: 40px;
+        padding: 32px;
         transition: 0.2s ease;
       }
 
@@ -309,59 +414,32 @@
       }
 
       .card h3 {
-        font-size: 1.5rem;
-        margin-bottom: 16px;
-        display: flex;
-        align-items: center;
-        gap: 12px;
+        font-size: 1.25rem;
+        margin-bottom: 12px;
       }
 
       .card p {
         color: var(--text-secondary);
-        font-size: 1.05rem;
+        font-size: 0.98rem;
       }
 
       .card-icon {
-        width: 40px;
-        height: 40px;
-        border-radius: 8px;
-        background: rgba(96, 205, 255, 0.1);
+        width: 42px;
+        height: 42px;
+        border-radius: 10px;
+        background: rgba(96, 205, 255, 0.12);
         color: var(--accent-color);
         display: flex;
         align-items: center;
         justify-content: center;
+        margin-bottom: 18px;
         flex-shrink: 0;
       }
 
       .card-icon svg {
-        width: 20px;
-        height: 20px;
+        width: 22px;
+        height: 22px;
         fill: currentColor;
-      }
-
-      /* --- Technical Architecture Section --- */
-      .template-section {
-        background-color: var(--bg-surface);
-        border-top: 1px solid var(--border-color);
-        border-bottom: 1px solid var(--border-color);
-      }
-
-      .code-box {
-        background-color: #0d0d0d;
-        border: 1px solid var(--border-color);
-        border-radius: var(--radius-sm);
-        padding: 24px;
-        font-family: 'Consolas', monospace;
-        color: #a5d6ff;
-        font-size: 0.9rem;
-        margin: 24px 0;
-        white-space: pre-wrap;
-        line-height: 1.75;
-        overflow-x: auto;
-      }
-
-      .code-comment {
-        color: #8b949e;
       }
 
       /* --- Feature List Grid --- */
@@ -369,15 +447,15 @@
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
         gap: 16px;
-        margin-top: 40px;
+        margin-top: 36px;
       }
 
       .feature-item {
         display: flex;
         align-items: flex-start;
         gap: 12px;
-        background: var(--bg-surface-elevated);
-        padding: 16px 20px;
+        background: var(--bg-surface);
+        padding: 18px 20px;
         border-radius: var(--radius-sm);
         border: 1px solid var(--border-color);
       }
@@ -392,7 +470,7 @@
 
       .feature-item div strong {
         display: block;
-        font-size: 1.05rem;
+        font-size: 1rem;
         margin-bottom: 4px;
       }
 
@@ -401,74 +479,175 @@
         font-size: 0.9rem;
       }
 
-      /* --- Warning / Info Box --- */
-      .info-box {
-        background-color: rgba(255, 185, 0, 0.1);
-        border-left: 4px solid #ffb900;
-        padding: 24px;
-        border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-        margin-top: 48px;
-      }
-
-      .info-box h4 {
-        color: #ffb900;
-        font-size: 1.15rem;
-        margin-bottom: 12px;
-      }
-
-      .info-box p {
-        color: var(--text-secondary);
-        margin-bottom: 10px;
-      }
-
-      .info-box p:last-child {
-        margin-bottom: 0;
-      }
-
+      /* --- Warning / Setup Boxes --- */
       .setup-box {
         background-color: rgba(96, 205, 255, 0.08);
         border-left: 4px solid var(--accent-color);
         padding: 24px;
         border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-        margin-top: 24px;
+        margin-top: 48px;
       }
 
       .setup-box h4 {
         color: var(--accent-color);
-        font-size: 1.15rem;
+        font-size: 1.12rem;
         margin-bottom: 12px;
       }
 
-      .setup-box p {
-        color: var(--text-secondary);
-        margin-bottom: 10px;
+      .info-box {
+        background-color: rgba(245, 158, 11, 0.1);
+        border-left: 4px solid var(--accent-amber);
+        padding: 24px;
+        border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+        margin-top: 20px;
       }
 
-      .setup-box p:last-child {
+      .info-box h4 {
+        color: var(--accent-amber);
+        font-size: 1.12rem;
+        margin-bottom: 12px;
+      }
+
+      .setup-box p,
+      .info-box p {
+        color: var(--text-secondary);
+        margin-bottom: 10px;
+        font-size: 0.96rem;
+      }
+
+      .setup-box p:last-child,
+      .info-box p:last-child {
         margin-bottom: 0;
+      }
+
+      /* --- Support Cards --- */
+      .support-card {
+        text-decoration: none;
+        color: var(--text-primary);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+
+      .support-card .card-icon {
+        margin-bottom: 16px;
       }
 
       /* --- Footer --- */
       footer {
-        padding: 40px;
+        padding: 44px 24px;
         text-align: center;
         color: var(--text-muted);
         font-size: 0.9rem;
         border-top: 1px solid var(--border-color);
       }
 
-      /* --- Mobile Responsive Rules --- */
+      /* --- Fullscreen Modal (Lightbox) --- */
+      .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        inset: 0;
+        background-color: rgba(0, 0, 0, 0.92);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+
+      .modal.show {
+        display: flex;
+      }
+
+      .modal-content {
+        max-width: 88vw;
+        max-height: 78vh;
+        border-radius: var(--radius-md);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        user-select: none;
+      }
+
+      .modal-caption {
+        margin-top: 16px;
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 0.95rem;
+        font-weight: 500;
+        text-align: center;
+      }
+
+      .modal-close {
+        position: absolute;
+        top: 20px;
+        right: 32px;
+        color: rgba(255, 255, 255, 0.75);
+        font-size: 44px;
+        line-height: 1;
+        cursor: pointer;
+        background: none;
+        border: none;
+        transition: color 0.2s;
+        z-index: 1001;
+      }
+
+      .modal-close:hover {
+        color: var(--accent-color);
+      }
+
+      .modal-nav {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        color: rgba(255, 255, 255, 0.8);
+        font-size: 32px;
+        padding: 14px 18px;
+        cursor: pointer;
+        transition: 0.2s ease;
+        user-select: none;
+        background: rgba(0, 0, 0, 0.45);
+        border-radius: var(--radius-sm);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      .modal-nav:hover {
+        color: #ffffff;
+        background: rgba(0, 0, 0, 0.85);
+        border-color: var(--accent-color);
+      }
+
+      .modal-nav.prev {
+        left: 28px;
+      }
+
+      .modal-nav.next {
+        right: 28px;
+      }
+
+      /* --- Responsive Rules --- */
+      @media (max-width: 960px) {
+        .grid-3 {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+
       @media (max-width: 768px) {
-        .hero h1 {
-          font-size: 2.6rem;
+        .hero {
+          padding-top: 128px;
         }
 
-        .grid-2 {
+        .hero h1 {
+          font-size: 2.35rem;
+        }
+
+        .grid-3 {
           grid-template-columns: 1fr;
         }
 
         nav {
-          padding: 16px 24px;
+          padding: 14px 20px;
         }
 
         .hamburger-btn {
@@ -486,7 +665,7 @@
           flex-direction: column;
           align-items: flex-start;
           padding: 20px 24px;
-          gap: 24px;
+          gap: 20px;
           box-shadow: 0 16px 32px rgba(0, 0, 0, 0.4);
         }
 
@@ -496,132 +675,38 @@
 
         .nav-links a {
           margin-left: 0;
-          font-size: 1.1rem;
+          font-size: 1.05rem;
           width: 100%;
         }
 
         .theme-btn {
           margin-left: 0;
-          padding: 12px;
+          padding: 10px;
           background: var(--bg-surface-hover);
           border-radius: var(--radius-sm);
         }
-      }
 
-      /* --- Hero Gallery --- */
-      .hero-gallery {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 20px;
-        justify-content: center;
-        margin-top: 64px;
-      }
+        .modal-nav.prev {
+          left: 12px;
+        }
 
-      .hero-gallery img {
-        width: 240px;
-        aspect-ratio: 16/10;
-        object-fit: cover;
-        border-radius: var(--radius-sm);
-        border: 1px solid var(--border-color);
-        cursor: pointer;
-        transition: all 0.2s ease;
-        background-color: var(--bg-surface-elevated);
-      }
-
-      .hero-gallery img:hover {
-        transform: scale(1.05) translateY(-4px);
-        border-color: var(--accent-color);
-        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
-      }
-
-      /* --- Fullscreen Modal (Lightbox) --- */
-      .modal {
-        display: none;
-        position: fixed;
-        z-index: 1000;
-        left: 0;
-        top: 0;
-        width: 100%;
-        height: 100%;
-        background-color: rgba(0, 0, 0, 0.9);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
-        align-items: center;
-        justify-content: center;
-        opacity: 0;
-        transition: opacity 0.3s ease;
-      }
-
-      .modal.show {
-        display: flex;
-        opacity: 1;
-      }
-
-      .modal-content {
-        max-width: 85%;
-        max-height: 85vh;
-        border-radius: var(--radius-md);
-        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
-        border: 1px solid var(--border-color);
-        user-select: none;
-      }
-
-      .modal-close {
-        position: absolute;
-        top: 24px;
-        right: 40px;
-        color: var(--text-secondary);
-        font-size: 48px;
-        font-weight: bold;
-        cursor: pointer;
-        transition: color 0.2s;
-        z-index: 1001;
-      }
-
-      .modal-close:hover {
-        color: var(--accent-color);
-      }
-
-      .modal-nav {
-        position: absolute;
-        top: 50%;
-        transform: translateY(-50%);
-        color: var(--text-secondary);
-        font-size: 40px;
-        padding: 16px;
-        cursor: pointer;
-        transition: 0.2s ease;
-        user-select: none;
-        background: rgba(0, 0, 0, 0.4);
-        border-radius: var(--radius-sm);
-        border: 1px solid transparent;
-      }
-
-      .modal-nav:hover {
-        color: var(--text-primary);
-        background: rgba(0, 0, 0, 0.8);
-        border-color: var(--border-color);
-      }
-
-      .modal-nav.prev {
-        left: 40px;
-      }
-
-      .modal-nav.next {
-        right: 40px;
+        .modal-nav.next {
+          right: 12px;
+        }
       }
     </style>
   </head>
   <body>
     <nav>
-      <div class="brand">
+      <a href="#" class="brand">
         <div class="brand-icon">
           <svg viewBox="0 0 24 24">
             <path d="M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm0-9C9.5 2 8.2 3.8 8.8 6.1c.4 1.5 1.3 2.7 2.2 3.4-.9-.2-2.2-.2-3.7.2C5 10.3 3.2 9 3.2 6.5 2.4 7.8 2 9.4 2 11c0 2.5 1.8 3.8 4.1 3.2 1.5-.4 2.7-1.3 3.4-2.2-.2.9-.2 2.2.2 3.7.6 2.3-.7 4.1-3.2 4.1 1.3.8 2.9 1.2 4.5 1.2 2.5 0 3.8-1.8 3.2-4.1-.4-1.5-1.3-2.7-2.2-3.4.9.2 2.2.2 3.7-.2 2.3-.6 4.1.7 4.1 3.2.8-1.3 1.2-2.9 1.2-4.5 0-2.5-1.8-3.8-4.1-3.2-1.5.4-2.7 1.3-3.4 2.2.2-.9.2-2.2-.2-3.7-.6-2.3.7-4.1 3.2-4.1C15.2 2.4 13.6 2 12 2z" />
           </svg>
         </div>
         <span>HP Z440 Fan Control</span>
-      </div>
+        <span class="brand-version">v2.0</span>
+      </a>
 
       <button id="mobileMenuBtn" class="hamburger-btn" aria-label="Open Menu">
         <svg viewBox="0 0 24 24">
@@ -636,12 +721,6 @@
           </svg> Features
         </a>
 
-        <a href="#architecture">
-          <svg viewBox="0 0 24 24">
-            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.73 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .43-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
-          </svg> How it Works
-        </a>
-
         <a href="#safety">
           <svg viewBox="0 0 24 24">
             <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z" />
@@ -654,7 +733,7 @@
           </svg> Support
         </a>
 
-        <button id="themeToggle" class="theme-btn" aria-label="Toggle Theme">
+        <button id="themeToggle" class="theme-btn" aria-label="Toggle Website Theme">
           <svg id="moonIcon" viewBox="0 0 24 24" style="display: none;">
             <path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z" />
           </svg>
@@ -667,47 +746,102 @@
 
     <!-- Hero Section -->
     <header class="hero">
-      <div class="hero-badge">HP Z440 Fan Control</div>
+      <div class="hero-badge">
+        <span class="hero-badge-dot"></span>
+        <span>Version 2.0 Released — Independent Curves &amp; Live Graph</span>
+      </div>
       <h1>Take complete control of your <br>
         <span class="text-accent">Z440 workstation cooling.</span>
       </h1>
-      <p>A lightweight, native Windows utility engineered exclusively for the HP Z440 Workstation (212B motherboard). Quiet down idle fan noise or dial in custom thermal curves via direct NPCD379H Super I/O control, live telemetry, and automatic BIOS restoration.</p>
+      <p>A lightweight, native Fluent UI Windows utility built exclusively for the HP Z440 Workstation (212B). Quiet idle noise or dial in independent per-fan curves with real-time RPM graphing and automatic BIOS FAN PWMs restoration.</p>
+
+      <div class="hero-meta">
+        <span class="meta-pill">Windows 10 / 11 (x64)</span>
+        <span class="meta-pill">.NET Framework 4.8.1</span>
+        <span class="meta-pill">HP Z440 (212B)</span>
+        <span class="meta-pill">Auto Cleanup & Restore</span>
+      </div>
+
       <div class="hero-actions">
-        <a href="https://github.com/mihaisg/HP-Z440-Fan-Control/releases/latest" target="_blank" class="btn btn-primary">
+        <a href="https://github.com/mihaisg/HP-Z440-Fan-Control/releases/latest" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
             <path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z" />
-          </svg> Download Release
+          </svg> Download v2.0
         </a>
-        <a href="https://github.com/mihaisg/HP-Z440-Fan-Control" target="_blank" class="btn btn-secondary">
+        <a href="https://github.com/mihaisg/HP-Z440-Fan-Control" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
             <path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.3-3.1-.2-.4-.6-1.6.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.6.3 2.8.1 3.2.8.8 1.3 1.9 1.3 3.1 0 4.7-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3z" />
           </svg> View Source on GitHub
         </a>
       </div>
 
-      <!-- App Screenshot Gallery -->
+      <!-- App Screenshot Gallery (1.png - 7.png) -->
       <div class="hero-gallery">
-        <img src="img/1.png" alt="BIOS Auto Mode" onclick="openModal(0)">
-        <img src="img/2.png" alt="Manual Fan Speed" onclick="openModal(1)">
-        <img src="img/3.png" alt="Custom 4-Point Fan Curve" onclick="openModal(2)">
-        <img src="img/5.png" alt="System Tray Menu" onclick="openModal(3)">
-        <img src="img/4.png" alt="Run as Admin Prompt" onclick="openModal(4)">
+        <div class="gallery-card" onclick="openModal(0)">
+          <img src="img/1.png" alt="Standard User Prompt (Admin Required)">
+          <div class="gallery-caption">1. Admin Required Prompt</div>
+        </div>
+        <div class="gallery-card" onclick="openModal(1)">
+          <img src="img/2.png" alt="BIOS Auto Mode">
+          <div class="gallery-caption">2. BIOS Auto Mode</div>
+        </div>
+        <div class="gallery-card" onclick="openModal(2)">
+          <img src="img/3.png" alt="Manual Fan Speed">
+          <div class="gallery-caption">3. Manual Fan Speed</div>
+        </div>
+        <div class="gallery-card" onclick="openModal(3)">
+          <img src="img/4.png" alt="Custom 4-Point Fan Curve (Synced)">
+          <div class="gallery-caption">4. Custom Curve (Synced + Mem)</div>
+        </div>
+        <div class="gallery-card" onclick="openModal(4)">
+          <img src="img/5.png" alt="Custom 4-Point Fan Curve (Independent Matrix)">
+          <div class="gallery-caption">5. Independent Per-Fan Matrix</div>
+        </div>
+        <div class="gallery-card" onclick="openModal(5)">
+          <img src="img/6.png" alt="Live Telemetry Graph">
+          <div class="gallery-caption">6. Dual-Pane Live Graph</div>
+        </div>
+        <div class="gallery-card" onclick="openModal(6)">
+          <img src="img/7.png" alt="Live Graph & System Tray Menu">
+          <div class="gallery-caption">7. Live Graph &amp; Tray Menu</div>
+        </div>
       </div>
     </header>
 
     <!-- Core Pillars Section -->
     <section class="container section-padding" id="features">
-      <h2 class="text-center" style="font-size: 2.5rem; margin-bottom: 16px;">Precision cooling. <br>Built with multi-layer failsafes.</h2>
-      <p class="text-center text-secondary" style="max-width: 640px; margin: 0 auto;">Designed with a clean Fluent interface that adapts to Light and Dark themes while keeping hardware control safe, atomic, and reversible.</p>
-      <div class="grid-2">
+      <h2 class="text-center" style="font-size: 2.4rem; margin-bottom: 14px;">Precision cooling. <br>Engineered with multi-layer failsafes.</h2>
+      <p class="text-center text-secondary" style="max-width: 680px; margin: 0 auto;">Adapts dynamically to your installed fans while keeping every hardware write, validated, and reversible.</p>
+
+      <div class="grid-3">
         <div class="card">
           <div class="card-icon">
             <svg viewBox="0 0 24 24">
               <path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z" />
             </svg>
           </div>
-          <h3>Three Control Modes</h3>
-          <p>Switch effortlessly between native <strong>BIOS Auto Mode</strong>, <strong>Manual Speed</strong> (5%–100% per-channel sliders), and a <strong>Custom 4-Point CPU Fan Curve</strong> with 2 °C ramp-down hysteresis.</p>
+          <h3>Unified Sync &amp; Independent Curves</h3>
+          <p>Tune all detected fans side by side in a 4-point matrix with 2 °C hysteresis. Keep <strong>Sync All Fans</strong> checked with a dedicated <strong>Memory Fans</strong> override (<code>Fixed %</code>\<code>Follow Curve</code>) or uncheck it to run independent curves per channel.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24">
+              <path d="M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z" />
+            </svg>
+          </div>
+          <h3>Dual-Pane Live Graph</h3>
+          <p>Switch to the <strong>Live Graph</strong> tab in any mode to see the <strong>CPU °C</strong> temp alongside color-coded per-fan RPM speed.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 2a5 5 0 0 0-5 5v6.26A4.99 4.99 0 0 0 5 17a5 5 0 0 0 10 0c0-1.63-.78-3.08-2-3.99V7a5 5 0 0 0-1-3zm1 15a1 1 0 1 1-2 0 1 1 0 0 1 2 0z" />
+            </svg>
+          </div>
+          <h3>85 °C Thermal &amp; Wake Safety</h3>
+          <p>Automatically forces all detected fans to <strong>100%</strong> if CPU reaches <code>≥ 85 °C</code> (releasing at <code>≤ 81 °C</code>), escalates to <strong>60%</strong> failsafe duty on sensor faults, and re-applies Manual speeds after Sleep/Hibernate wake.</p>
         </div>
 
         <div class="card">
@@ -716,8 +850,8 @@
               <path d="M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm0-9C9.5 2 8.2 3.8 8.8 6.1c.4 1.5 1.3 2.7 2.2 3.4-.9-.2-2.2-.2-3.7.2C5 10.3 3.2 9 3.2 6.5 2.4 7.8 2 9.4 2 11c0 2.5 1.8 3.8 4.1 3.2 1.5-.4 2.7-1.3 3.4-2.2-.2.9-.2 2.2.2 3.7.6 2.3-.7 4.1-3.2 4.1 1.3.8 2.9 1.2 4.5 1.2 2.5 0 3.8-1.8 3.2-4.1-.4-1.5-1.3-2.7-2.2-3.4.9.2 2.2.2 3.7-.2 2.3-.6 4.1.7 4.1 3.2.8-1.3 1.2-2.9 1.2-4.5 0-2.5-1.8-3.8-4.1-3.2-1.5.4-2.7 1.3-3.4 2.2.2-.9.2-2.2-.2-3.7-.6-2.3.7-4.1 3.2-4.1C15.2 2.4 13.6 2 12 2z" />
             </svg>
           </div>
-          <h3>Independent 4-Channel PWM</h3>
-          <p>Clears the HP Rear cross-channel coupling mask (<code>0xA9</code>) to drive the CPU, Rear exhaust, Front PCIe, and paired Memory fans independently with calibrated Z440 PWM ceilings.</p>
+          <h3>Dynamic Fan Detection</h3>
+          <p>Centralized tachometer detection adapts telemetry tiles, manual sliders, curve columns, graph legends automatically to whichever physical fans are installed.</p>
         </div>
 
         <div class="card">
@@ -726,8 +860,8 @@
               <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z" />
             </svg>
           </div>
-          <h3>Live Hardware Telemetry</h3>
-          <p>Monitor CPU and ambient temperatures, five 16-bit RPM tachometers (CPU, Rear, Front, Memory 1 &amp; 2), and the active HP BIOS <code>FAN Idle Mode</code> bar read directly via WMI.</p>
+          <h3>Calibrated PWM</h3>
+          <p>Clears the HP Rear coupling mask (<code>0xA9</code>) and commits all detected channels inside a single <code>0x04</code> host-write cycle using calibrated Z440 hardware ceilings (<code>0x80</code> chassis/CPU, <code>0xCC</code> Memory).</p>
         </div>
 
         <div class="card">
@@ -736,49 +870,28 @@
               <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z" />
             </svg>
           </div>
-          <h3>Watchdog &amp; Auto-Cleanup</h3>
-          <p>Snapshots factory BIOS idle floors on startup, restores firmware fan control on exit, crash, or Task Manager kill via <code>--watchdog</code>, and removes <code>inpoutx64.sys</code> via <code>--cleanup</code> on exit.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Technical Architecture Section -->
-    <section class="template-section section-padding" id="architecture">
-      <div class="container">
-        <h2 class="text-center" style="color: var(--text-primary); font-size: 2.2rem; margin-bottom: 48px;">Direct NPCD379H Super I/O architecture.</h2>
-        <div class="grid-2">
-          <div>
-            <h3 style="color: var(--text-primary);">1. Paged HWM &amp; Register Map</h3>
-            <p style="color: var(--text-secondary); margin-top: 12px; margin-bottom: 16px;">Communicates across the 16-page NPCD379H Hardware Monitor window (<code>0x0800–0x08FE</code>, page selector <code>0x08FF</code>) serialized under <code>Global\HPZ_EC_Mailbox_Lock</code> with a Host Write Control (<code>0x04</code>) unlock/commit handshake.</p>
-            <div class="code-box"><span class="code-comment">// NPCD379H HWM Register Map (HP Z440 212B)</span>
-Page 0 [0x04]      -&gt; Host Write CTRL (0 = Unlock, 1 = Commit)
-Page 0 [0x50/0x54] -&gt; CPU &amp; Ambient Temperatures (°C)
-Page 0 [0x64..0x72]-&gt; 16-bit Tachometers (Mem1, Mem2, Rear, Front, CPU)
-Page 1 [0x98/0x9A] -&gt; CPU PWM (max 0x80) &amp; Memory PWM (max 0xCC)
-Page 1 [0x9C/0x9D] -&gt; Rear PWM (max 0x80) &amp; Front PWM (max 0x80)
-Page 1 [0xA9]      -&gt; Coupling Mask (0x03 = BIOS, 0x00 = Unlinked)</div>
-          </div>
-
-          <div>
-            <h3 style="color: var(--text-primary);">2. Process Safety &amp; Zero Driver Footprint</h3>
-            <p style="color: var(--text-secondary); margin-top: 12px; margin-bottom: 16px;">A detached <code>--watchdog</code> sibling process watches the parent PID to catch forced terminations, followed by a <code>--cleanup</code> pass that stops and deletes the kernel driver while preserving your saved JSON profile.</p>
-            <div class="code-box"><span class="code-comment">// Lifecycle &amp; Calibration Guardrails</span>
-Safety Floor       -&gt; 0x0D minimum PWM byte (fans never receive 0x00)
-Hysteresis Band    -&gt; 2 °C ramp-down buffer on 4-point CPU curve
-Profile Storage    -&gt; %LOCALAPPDATA%\Hpz440FanControl\Z440_FanProfile.json
---watchdog &lt;pid&gt;   -&gt; Restores 0xA9 &amp; factory floors on abrupt kill
---cleanup &lt;pid&gt;    -&gt; Runs sc stop/delete inpoutx64 &amp; deletes .sys/.dll</div>
-          </div>
+          <h3>Auto Cleanup & Restore</h3>
+          <p>Restores factory BIOS FANs default on exit or forced kill and removes the kernel driver automatically.</p>
         </div>
       </div>
     </section>
 
     <!-- Under the Hood Grid -->
     <section class="container section-padding">
-      <h2 style="font-size: 2rem; margin-bottom: 12px;">Everything under the hood.</h2>
-      <p style="color: var(--text-secondary);">Engineered for reliability, accurate PWM scaling, and everyday desktop convenience.</p>
+      <h2 style="font-size: 2rem; margin-bottom: 10px;">Everything under the hood.</h2>
+      <p class="text-secondary">Refined for workstation silence, accurate telemetry, and reliable daily operation.</p>
 
       <div class="feature-list">
+        <div class="feature-item">
+          <svg viewBox="0 0 24 24">
+            <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11z" />
+          </svg>
+          <div>
+            <strong>Full JSON Profile Support</strong>
+            <span>Saves manual slider speeds, Synced curves, Independent curves, and Memory overrides.</span>
+          </div>
+        </div>
+
         <div class="feature-item">
           <svg viewBox="0 0 24 24">
             <path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z" />
@@ -805,17 +918,7 @@ Profile Storage    -&gt; %LOCALAPPDATA%\Hpz440FanControl\Z440_FanProfile.json
           </svg>
           <div>
             <strong>HP BIOS WMI Detection</strong>
-            <span>Queries <code>root\HP\InstrumentedBIOS</code> to display the active 6-step <code>FAN Idle Mode</code> bar.</span>
-          </div>
-        </div>
-
-        <div class="feature-item">
-          <svg viewBox="0 0 24 24">
-            <path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z" />
-          </svg>
-          <div>
-            <strong>Calibrated PWM Ceilings</strong>
-            <span>Scales 5%–100% duty to Z440 hardware limits (<code>0x80</code> chassis/CPU, <code>0xCC</code> Memory).</span>
+            <span>Queries <code>root\HP\InstrumentedBIOS</code> to display the active 6-step <code>FAN Idle Mode</code>.</span>
           </div>
         </div>
 
@@ -831,21 +934,21 @@ Profile Storage    -&gt; %LOCALAPPDATA%\Hpz440FanControl\Z440_FanProfile.json
 
         <div class="feature-item">
           <svg viewBox="0 0 24 24">
-            <path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9z" />
+            <path d="M21 3H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H3V5h18v14z" />
           </svg>
           <div>
-            <strong>Bus &amp; Tach Glitch Filtering</strong>
-            <span>Retries transient <code>0xFF</code> I/O reads and filters isolated zero-RPM tachometer dropouts.</span>
+            <strong>Direct Mode UAC &amp; Tray Menu</strong>
+            <span>Click any mode from the toolbar or tray menu as a standard user to elevate and enter that mode directly.</span>
           </div>
         </div>
 
         <div class="feature-item">
           <svg viewBox="0 0 24 24">
-            <path d="M21 3H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H3V5h18v14z" />
+            <path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z" />
           </svg>
           <div>
-            <strong>System Tray Quick-Switcher</strong>
-            <span>Minimize to the system tray and switch between BIOS, Manual, and Curve modes anytime.</span>
+            <strong>Calibrated PWM Ceilings</strong>
+            <span>Scales 5%–100% duty to Z440 hardware limits (<code>0x80</code> chassis/CPU, <code>0xCC</code> Memory).</span>
           </div>
         </div>
 
@@ -855,7 +958,7 @@ Profile Storage    -&gt; %LOCALAPPDATA%\Hpz440FanControl\Z440_FanProfile.json
           </svg>
           <div>
             <strong>Zero Leftover Driver Footprint</strong>
-            <span>Stops and deletes <code>inpoutx64.sys</code> and cached DLLs automatically after the utility exits.</span>
+            <span>Automatically stops and deletes the <code>inpoutx64</code> service, driver, and cached DLL on exit while keeping saved JSON profiles intact.</span>
           </div>
         </div>
 
@@ -875,7 +978,7 @@ Profile Storage    -&gt; %LOCALAPPDATA%\Hpz440FanControl\Z440_FanProfile.json
         <div class="setup-box">
           <h4>System Requirements &amp; Windows Security Setup</h4>
           <p>
-            <strong>Runtime &amp; Permissions:</strong> Requires Windows 10 or 11 (x64) with <strong>.NET Framework 4.8.1</strong> enabled and <strong>Administrator privileges</strong> (click <em>Run as Admin</em> in the top-left corner if launched as a standard user).
+            <strong>Runtime &amp; Permissions:</strong> Requires Windows 10 or 11 (x64) with <strong>.NET Framework 4.8.1</strong> enabled and <strong>Administrator privileges</strong> (click <em>Run as Admin</em> or any mode button if launched as a standard user).
           </p>
           <p>
             <strong>Core Isolation Settings:</strong> Because <code>inpoutx64.sys</code> performs direct hardware port I/O, turn <strong>Off</strong> both <strong>Memory integrity</strong> and <strong>Local Security Authority protection</strong> under <em>Windows Security &rarr; Device security &rarr; Core isolation</em> before running.
@@ -896,100 +999,112 @@ Profile Storage    -&gt; %LOCALAPPDATA%\Hpz440FanControl\Z440_FanProfile.json
 
     <!-- Support & Community Section -->
     <section class="container section-padding" id="support" style="border-top: 1px solid var(--border-color);">
-      <h2 class="text-center" style="color: var(--text-primary); font-size: 2.5rem; margin-bottom: 16px;">
+      <h2 class="text-center" style="color: var(--text-primary); font-size: 2.4rem; margin-bottom: 14px;">
         Support &amp; Community.
       </h2>
-      <p class="text-center" style="color: var(--text-secondary); max-width: 620px; margin: 0 auto; font-size: 1.15rem;">
+      <p class="text-center text-secondary" style="max-width: 620px; margin: 0 auto; font-size: 1.1rem;">
         HP Z440 Fan Control is free and open source. Report bugs on GitHub or support ongoing development below.
       </p>
 
-      <div class="grid-2" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-top: 40px;">
-        <a href="https://github.com/mihaisg/HP-Z440-Fan-Control/issues" target="_blank" class="card" style="text-decoration: none; color: var(--text-primary); display: flex; flex-direction: column; align-items: center; text-align: center;">
-          <div class="card-icon" style="margin-bottom: 16px;">
+      <div class="grid-3" style="margin-top: 40px;">
+        <a href="https://github.com/mihaisg/HP-Z440-Fan-Control/issues" target="_blank" rel="noopener noreferrer" class="card support-card">
+          <div class="card-icon">
             <svg viewBox="0 0 24 24">
               <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
             </svg>
           </div>
-          <h3 style="margin-bottom: 8px; justify-content: center;">Report an Issue</h3>
-          <p style="color: var(--text-secondary); font-size: 1.05rem;">Open a ticket on GitHub Issues</p>
+          <h3>Report an Issue</h3>
+          <p>Open a ticket on GitHub Issues</p>
         </a>
 
-        <a href="https://revolut.me/mihaismg" target="_blank" class="card" style="text-decoration: none; color: var(--text-primary); display: flex; flex-direction: column; align-items: center; text-align: center;">
-          <div class="card-icon" style="margin-bottom: 16px;">
+        <a href="https://revolut.me/mihaismg" target="_blank" rel="noopener noreferrer" class="card support-card">
+          <div class="card-icon">
             <svg viewBox="0 0 24 24">
               <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
             </svg>
           </div>
-          <h3 style="margin-bottom: 8px; justify-content: center;">Donate via Revolut</h3>
-          <p style="color: var(--text-secondary); font-size: 1.05rem;">revolut.me/mihaismg</p>
+          <h3>Donate via Revolut</h3>
+          <p>revolut.me/mihaismg</p>
         </a>
 
-        <a href="https://apps.microsoft.com/detail/9pd099mw2hgj" target="_blank" class="card" style="text-decoration: none; color: var(--text-primary); display: flex; flex-direction: column; align-items: center; text-align: center;">
-          <div class="card-icon" style="margin-bottom: 16px;">
+        <a href="https://apps.microsoft.com/detail/9pd099mw2hgj" target="_blank" rel="noopener noreferrer" class="card support-card">
+          <div class="card-icon">
             <svg viewBox="0 0 24 24">
               <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
             </svg>
           </div>
-          <h3 style="margin-bottom: 8px; justify-content: center;">Music Manager WPF</h3>
-          <p style="color: var(--text-secondary); font-size: 1.05rem;">Support my Microsoft Store app</p>
+          <h3>Music Manager WPF</h3>
+          <p>Support my Microsoft Store app</p>
         </a>
       </div>
     </section>
 
     <footer>
-      <div class="brand" style="justify-content: center; margin-bottom: 16px; font-size: 1.3rem; color: var(--text-primary);">
-        <div class="brand-icon" style="width: 28px; height: 28px;">
+      <div class="brand" style="justify-content: center; margin-bottom: 14px; font-size: 1.2rem;">
+        <div class="brand-icon">
           <svg viewBox="0 0 24 24">
             <path d="M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm0-9C9.5 2 8.2 3.8 8.8 6.1c.4 1.5 1.3 2.7 2.2 3.4-.9-.2-2.2-.2-3.7.2C5 10.3 3.2 9 3.2 6.5 2.4 7.8 2 9.4 2 11c0 2.5 1.8 3.8 4.1 3.2 1.5-.4 2.7-1.3 3.4-2.2-.2.9-.2 2.2.2 3.7.6 2.3-.7 4.1-3.2 4.1 1.3.8 2.9 1.2 4.5 1.2 2.5 0 3.8-1.8 3.2-4.1-.4-1.5-1.3-2.7-2.2-3.4.9.2 2.2.2 3.7-.2 2.3-.6 4.1.7 4.1 3.2.8-1.3 1.2-2.9 1.2-4.5 0-2.5-1.8-3.8-4.1-3.2-1.5.4-2.7 1.3-3.4 2.2.2-.9.2-2.2-.2-3.7-.6-2.3.7-4.1 3.2-4.1C15.2 2.4 13.6 2 12 2z" />
           </svg>
         </div>
-        <span style="font-weight: 600;">HP Z440 Fan Control</span>
+        <span>HP Z440 Fan Control</span>
       </div>
 
-      <p style="font-size: 1.05rem; color: var(--text-secondary);">
-        Engineered exclusively for the HP Z440 Workstation (212B). Open source under SMG.
+      <p style="font-size: 1rem; color: var(--text-secondary);">
+        Engineered exclusively for the HP Z440 Workstation (212B). Open source made in Romania
+        <svg viewBox="0 0 3 2" width="18" height="12" aria-label="Romanian flag" style="display: inline-block; vertical-align: -1px; margin-left: 4px; border-radius: 2px;">
+          <rect width="1" height="2" x="0" fill="#002B7F" />
+          <rect width="1" height="2" x="1" fill="#FCD116" />
+          <rect width="1" height="2" x="2" fill="#CE1126" />
+        </svg>
       </p>
 
-      <p style="margin-top: 12px; font-size: 0.95rem; color: var(--text-secondary);">
+      <p style="margin-top: 10px; font-size: 0.9rem; color: var(--text-muted);">
         &copy; SMG 2026. All rights reserved.
       </p>
     </footer>
 
     <!-- Fullscreen Image Modal -->
     <div id="imageModal" class="modal" onclick="closeModal(event)">
-      <span class="modal-close" onclick="forceClose()">&times;</span>
-      <span class="modal-nav prev" onclick="changeImage(-1)">&#10094;</span>
-      <img class="modal-content" id="expandedImg">
-      <span class="modal-nav next" onclick="changeImage(1)">&#10095;</span>
+      <button class="modal-close" onclick="forceClose()" aria-label="Close">&times;</button>
+      <button class="modal-nav prev" onclick="changeImage(-1, event)" aria-label="Previous">&#10094;</button>
+      <img class="modal-content" id="expandedImg" alt="Screenshot Preview">
+      <div class="modal-caption" id="modalCaption"></div>
+      <button class="modal-nav next" onclick="changeImage(1, event)" aria-label="Next">&#10095;</button>
     </div>
 
     <script>
-      // Store screenshot paths in an array (matches the repository screenshots/ folder)
-      const images = [
-        "img/1.png",
-        "img/2.png",
-        "img/3.png",
-        "img/5.png",
-        "img/4.png"
+      const galleryItems = [
+        { src: "img/1.png", caption: "Standard User Prompt (Elevation Required)" },
+        { src: "img/2.png", caption: "1. BIOS Auto Mode" },
+        { src: "img/3.png", caption: "2. Manual Fan Speed (5%–100%)" },
+        { src: "img/4.png", caption: "3. Custom 4-Point Fan Curve — Synced + Memory Override" },
+        { src: "img/5.png", caption: "3. Custom 4-Point Fan Curve — Independent Per-Fan Matrix" },
+        { src: "img/6.png", caption: "Dual-Pane Live Telemetry Graph (CPU °C & RPM)" },
+        { src: "img/7.png", caption: "Live Telemetry Graph & Fluent System Tray Menu" }
       ];
+
       let currentIndex = 0;
+
+      function updateModalImage() {
+        const item = galleryItems[currentIndex];
+        const modalImg = document.getElementById("expandedImg");
+        const modalCaption = document.getElementById("modalCaption");
+        modalImg.src = item.src;
+        modalImg.alt = item.caption;
+        modalCaption.textContent = `${item.caption} (${currentIndex + 1} / ${galleryItems.length})`;
+      }
 
       function openModal(index) {
         currentIndex = index;
-        const modal = document.getElementById("imageModal");
-        const modalImg = document.getElementById("expandedImg");
-        modalImg.src = images[currentIndex];
-        modal.classList.add("show");
+        updateModalImage();
+        document.getElementById("imageModal").classList.add("show");
+        document.body.style.overflow = "hidden";
       }
 
-      function changeImage(direction) {
-        currentIndex += direction;
-        if (currentIndex >= images.length) {
-          currentIndex = 0;
-        } else if (currentIndex < 0) {
-          currentIndex = images.length - 1;
-        }
-        document.getElementById("expandedImg").src = images[currentIndex];
+      function changeImage(direction, event) {
+        if (event) event.stopPropagation();
+        currentIndex = (currentIndex + direction + galleryItems.length) % galleryItems.length;
+        updateModalImage();
       }
 
       function closeModal(event) {
@@ -1000,9 +1115,10 @@ Profile Storage    -&gt; %LOCALAPPDATA%\Hpz440FanControl\Z440_FanProfile.json
 
       function forceClose() {
         document.getElementById("imageModal").classList.remove("show");
+        document.body.style.overflow = "";
       }
 
-      document.addEventListener('keydown', function(event) {
+      document.addEventListener("keydown", function(event) {
         const modal = document.getElementById("imageModal");
         if (modal.classList.contains("show")) {
           if (event.key === "ArrowLeft") changeImage(-1);
@@ -1012,9 +1128,9 @@ Profile Storage    -&gt; %LOCALAPPDATA%\Hpz440FanControl\Z440_FanProfile.json
       });
 
       // --- Smart Theme Engine ---
-      const themeToggle = document.getElementById('themeToggle');
-      const sunIcon = document.getElementById('sunIcon');
-      const moonIcon = document.getElementById('moonIcon');
+      const themeToggle = document.getElementById("themeToggle");
+      const sunIcon = document.getElementById("sunIcon");
+      const moonIcon = document.getElementById("moonIcon");
       const htmlElement = document.documentElement;
       const prefersDarkScheme = window.matchMedia("(prefers-color-scheme: dark)");
       const currentTheme = localStorage.getItem("theme");
@@ -1032,34 +1148,28 @@ Profile Storage    -&gt; %LOCALAPPDATA%\Hpz440FanControl\Z440_FanProfile.json
       });
 
       themeToggle.addEventListener("click", () => {
-        let newTheme = htmlElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+        const newTheme = htmlElement.getAttribute("data-theme") === "light" ? "dark" : "light";
         setTheme(newTheme);
         localStorage.setItem("theme", newTheme);
       });
 
       function setTheme(theme) {
         htmlElement.setAttribute("data-theme", theme);
-        if (theme === "light") {
-          sunIcon.style.display = "none";
-          moonIcon.style.display = "block";
-        } else {
-          sunIcon.style.display = "block";
-          moonIcon.style.display = "none";
-        }
+        sunIcon.style.display = theme === "light" ? "none" : "block";
+        moonIcon.style.display = theme === "light" ? "block" : "none";
       }
 
       // --- Mobile Hamburger Menu ---
-      const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-      const navLinks = document.querySelector('.nav-links');
+      const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+      const navLinks = document.querySelector(".nav-links");
 
-      mobileMenuBtn.addEventListener('click', () => {
-        navLinks.classList.toggle('active');
+      mobileMenuBtn.addEventListener("click", () => {
+        navLinks.classList.toggle("active");
       });
 
-      const navItems = navLinks.querySelectorAll('a');
-      navItems.forEach(item => {
-        item.addEventListener('click', () => {
-          navLinks.classList.remove('active');
+      navLinks.querySelectorAll("a").forEach((item) => {
+        item.addEventListener("click", () => {
+          navLinks.classList.remove("active");
         });
       });
     </script>
