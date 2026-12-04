@@ -9,7 +9,8 @@ namespace HP_Z440_FanControl.Models
     {
         #region Constants
 
-        private const byte InvalidBusReadByte = 0xFF;
+        private const byte CoupleCpuBit = 0x01;
+        private const byte CoupleFrontBit = 0x02;
 
         #endregion
 
@@ -64,11 +65,11 @@ namespace HP_Z440_FanControl.Models
         #region Computed State & Formatting
 
         /// <summary>
-        /// True when HP factory BIOS coupling (0x03) is active on Page 1 [0xA9].
+        /// True when any HP BIOS cross-channel coupling bit (0x01 CPU / 0x02 Front) is active on Page 1 [0xA9].
         /// </summary>
         public bool IsBiosCoupled =>
-            RearCoupleMask != InvalidBusReadByte &&
-            (RearCoupleMask & Variables.RearCoupleBios) == Variables.RearCoupleBios;
+            RearCoupleMask != Variables.InvalidBusReadByte &&
+            (RearCoupleMask & Variables.RearCoupleBios) != 0;
 
         /// <summary>True when the CPU cooler tachometer reports a spinning fan.</summary>
         public bool HasCpuFan => RpmCpu > 0;
@@ -88,34 +89,43 @@ namespace HP_Z440_FanControl.Models
         /// <summary>True when at least one Memory fan is detected on the shared 0x9A PWM channel.</summary>
         public bool HasAnyMemFan => HasMem1Fan || HasMem2Fan;
 
-        /// <summary>Number of detected Memory fans (0, 1, or 2).</summary>
-        public int DetectedMemFanCount => (HasMem1Fan ? 1 : 0) + (HasMem2Fan ? 1 : 0);
-
         /// <summary>True when at least one tachometer channel reports a spinning fan.</summary>
         public bool HasAnyFan => HasCpuFan || HasRearFan || HasFrontFan || HasAnyMemFan;
 
         /// <summary>
-        /// Actual rear exhaust duty: independent (PwmRear) when Page 1 [0xA9] is unlinked,
-        /// or max(Rear, CPU, Front) when HP BIOS coupling is active (ignoring transient 0xFF bus reads).
+        /// Effective rear exhaust duty: independent (PwmRear) when Page 1 [0xA9] is unlinked,
+        /// or max(Rear, coupled channels) when HP BIOS coupling bits are active (ignoring 0xFF bus reads).
         /// </summary>
         public byte EffectiveRearPwm
         {
             get
             {
-                if (RearCoupleMask == InvalidBusReadByte ||
-                    (RearCoupleMask & Variables.RearCoupleBios) == 0)
-                {
+                if (!IsBiosCoupled)
                     return PwmRear;
+
+                byte effective = PwmRear == Variables.InvalidBusReadByte ? (byte)0 : PwmRear;
+
+                if ((RearCoupleMask & CoupleCpuBit) != 0 &&
+                    PwmCpu != Variables.InvalidBusReadByte &&
+                    PwmCpu > effective)
+                {
+                    effective = PwmCpu;
                 }
 
-                byte effective = PwmRear == InvalidBusReadByte ? (byte)0 : PwmRear;
-                if (PwmCpu != InvalidBusReadByte && PwmCpu > effective) effective = PwmCpu;
-                if (PwmFront != InvalidBusReadByte && PwmFront > effective) effective = PwmFront;
+                if ((RearCoupleMask & CoupleFrontBit) != 0 &&
+                    PwmFront != Variables.InvalidBusReadByte &&
+                    PwmFront > effective)
+                {
+                    effective = PwmFront;
+                }
 
                 return effective == 0 ? PwmRear : effective;
             }
         }
 
+        /// <summary>
+        /// Returns a single-line diagnostic summary of temperatures, fan RPMs, and BIOS coupling state.
+        /// </summary>
         public override string ToString() =>
             $"CPU:{CpuTempC}°C Amb:{AmbientTempC}°C | RPM[CPU:{RpmCpu} Rear:{RpmRear} Front:{RpmFront} Mem:{RpmMem1}/{RpmMem2}] | Coupled:{IsBiosCoupled}";
 

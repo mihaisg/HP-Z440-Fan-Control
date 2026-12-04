@@ -15,82 +15,82 @@ namespace HP_Z440_FanControl.Helpers
         private const string ProfileJsonFileName = "Z440_FanProfile.json";
         private const string LocalDataFolderName = "Hpz440FanControl";
 
-        private static readonly string _appDirectory = ResolveAppDirectory();
         private static readonly string _localDataDirectory = ResolveLocalDataDirectory();
         private static readonly string _inpOutDllPath = Path.Combine(_localDataDirectory, InpOutDllFileName);
         private static readonly string _profileJsonPath = Path.Combine(_localDataDirectory, ProfileJsonFileName);
 
         /// <summary>
-        /// Directory containing the running executable (preserves trailing slash for drive roots like C:\).
-        /// </summary>
-        public static string AppDirectory => _appDirectory;
-
-        /// <summary>
-        /// Per-user local application data directory (%LocalAppData%\Hpz440FanControl) for saved profiles.
+        /// Per-user local application data directory (%LocalAppData%\Hpz440FanControl) for cached binaries and profiles.
         /// </summary>
         public static string LocalDataDirectory => _localDataDirectory;
 
         /// <summary>
-        /// Optional side-by-side path for inpoutx64.dll inside %LocalAppData%\Hpz440FanControl
+        /// Cached extraction path for inpoutx64.dll inside %LocalAppData%\Hpz440FanControl.
         /// </summary>
         public static string InpOutDllPath => _inpOutDllPath;
 
         /// <summary>
-        /// Path to the saved JSON fan profile inside %LocalAppData%\Hpz440FanControl
+        /// Path to the saved JSON fan profile inside %LocalAppData%\Hpz440FanControl.
         /// </summary>
         public static string ProfileJsonPath => _profileJsonPath;
 
         /// <summary>
-        /// Resolves the application directory safely so static initialization never throws.
-        /// </summary>
-        private static string ResolveAppDirectory()
-        {
-            try
-            {
-                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-                if (string.IsNullOrWhiteSpace(baseDir))
-                    baseDir = Environment.CurrentDirectory;
-
-                if (string.IsNullOrWhiteSpace(baseDir))
-                    return ".";
-
-                string root = Path.GetPathRoot(baseDir);
-                if (!string.IsNullOrEmpty(root) &&
-                    string.Equals(baseDir, root, StringComparison.OrdinalIgnoreCase))
-                {
-                    return baseDir;
-                }
-
-                return baseDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"ResolveAppDirectory failed, falling back to current directory: {ex.Message}");
-                return ".";
-            }
-        }
-
-        /// <summary>
-        /// Resolves %LocalAppData%\Hpz440FanControl safely so static initialization never throws.
+        /// Resolves a writable per-user local data directory (%LocalAppData%\Hpz440FanControl)
+        /// with environment and temp-folder fallbacks so static initialization never throws.
         /// </summary>
         private static string ResolveLocalDataDirectory()
         {
+            string baseDir = TryGetSpecialFolder(Environment.SpecialFolder.LocalApplicationData);
+
+            if (string.IsNullOrWhiteSpace(baseDir))
+                baseDir = TryGetEnvironmentVariable("LOCALAPPDATA");
+
+            if (string.IsNullOrWhiteSpace(baseDir))
+                baseDir = TryGetTempPath();
+
+            return Path.Combine(
+                baseDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                LocalDataFolderName);
+        }
+
+        private static string TryGetSpecialFolder(Environment.SpecialFolder folder)
+        {
             try
             {
-                string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                if (!string.IsNullOrWhiteSpace(localAppData))
-                {
-                    return Path.Combine(
-                        localAppData.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
-                        LocalDataFolderName);
-                }
+                return Environment.GetFolderPath(folder);
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"ResolveLocalDataDirectory failed, falling back to app folder: {ex.Message}");
+                Debug.WriteLine($"GetFolderPath({folder}) failed: {ex.Message}");
+                return null;
             }
+        }
 
-            return Path.Combine(_appDirectory, LocalDataFolderName);
+        private static string TryGetEnvironmentVariable(string name)
+        {
+            try
+            {
+                return Environment.GetEnvironmentVariable(name);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"GetEnvironmentVariable('{name}') failed: {ex.Message}");
+                return null;
+            }
+        }
+
+        private static string TryGetTempPath()
+        {
+            try
+            {
+                string temp = Path.GetTempPath();
+                return string.IsNullOrWhiteSpace(temp) ? "." : temp;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"GetTempPath failed: {ex.Message}");
+                return ".";
+            }
         }
 
         #endregion
@@ -108,6 +108,12 @@ namespace HP_Z440_FanControl.Helpers
 
         /// <summary>Cross-process mutex serializing EC/HWM access between the main app and watchdog.</summary>
         public const string EcMutexName = @"Global\HPZ_EC_Mailbox_Lock";
+
+        /// <summary>Global single-instance mutex preventing duplicate UI instances across Windows user sessions.</summary>
+        public const string SingleInstanceMutexName = @"Global\HP_Z440_FanControl_SingleInstance_Lock";
+
+        /// <summary>Floating/unresponsive Super I/O bus readback sentinel byte (0xFF).</summary>
+        public const byte InvalidBusReadByte = 0xFF;
 
         #endregion
 
@@ -161,13 +167,13 @@ namespace HP_Z440_FanControl.Helpers
 
         #endregion
 
-        #region Safety Limits, Effective Ceilings & Factory Defaults
+        #region PWM Safety Limits & Effective Ceilings
 
-        /// <summary>Absolute hardware safety floor (0x0D = 13) so fans never receive 0x00.</summary>
-        public const byte MinSafePwmByte = 0x0D;
+        /// <summary>Absolute hardware safety floor (0x15 = 20) aligned to the active fan ramp knee.</summary>
+        public const byte MinSafePwmByte = 0x14;
 
-        /// <summary>Raw 8-bit hardware PWM ceiling (0xFF = 255).</summary>
-        public const byte MaxSafePwmByte = 0xFF;
+        /// <summary>Maximum allowed hardware PWM byte (0xFE = 254, reserving 0xFF as the invalid bus read sentinel).</summary>
+        public const byte MaxSafePwmByte = 0xFE;
 
         /// <summary>Measured effective 100% PWM byte ceiling for the CPU fan (0x80 = 128).</summary>
         public const byte MaxEffectivePwmCpu = 0x80;
@@ -187,6 +193,57 @@ namespace HP_Z440_FanControl.Helpers
         /// <summary>Absolute maximum allowed UI duty percentage (100%).</summary>
         public const int MaxSafeDutyPercent = 100;
 
+        /// <summary>
+        /// Returns true if <paramref name="regOffset"/> is one of the four controllable HP Z440 Page 1 PWM registers.
+        /// </summary>
+        public static bool IsValidPwmRegister(byte regOffset)
+        {
+            switch (regOffset)
+            {
+                case RegPwmCpu:
+                case RegPwmRear:
+                case RegPwmFront:
+                case RegPwmMem:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
+        /// Returns the measured effective 100% PWM ceiling byte for the given Page 1 channel register.
+        /// </summary>
+        public static byte GetMaxEffectivePwmByte(byte regOffset)
+        {
+            switch (regOffset)
+            {
+                case RegPwmCpu: return MaxEffectivePwmCpu;
+                case RegPwmRear: return MaxEffectivePwmRear;
+                case RegPwmFront: return MaxEffectivePwmFront;
+                case RegPwmMem: return MaxEffectivePwmMem;
+                default:
+                    throw new ArgumentOutOfRangeException(
+                        nameof(regOffset),
+                        $"Register 0x{regOffset:X2} is not a valid HP Z440 PWM channel.");
+            }
+        }
+
+        #endregion
+
+        #region Thermal Failsafe & Factory BIOS Defaults
+
+        /// <summary>CPU temperature (°C) that triggers automatic 100% emergency fan override.</summary>
+        public const int EmergencyCpuTempC = 85;
+
+        /// <summary>CPU temperature (°C) at or below which emergency 100% override releases.</summary>
+        public const int EmergencyReleaseTempC = 81;
+
+        /// <summary>Consecutive invalid (0 °C) CPU sensor polls before engaging failsafe fan duty.</summary>
+        public const int MaxInvalidTempStreak = 3;
+
+        /// <summary>Minimum failsafe duty (%) enforced during persistent CPU sensor faults.</summary>
+        public const int SensorFaultFallbackDutyPercent = 60;
+
         /// <summary>Fallback factory BIOS idle PWM byte for CPU if live boot values were not captured.</summary>
         public const byte DefaultFactoryCpu = 0x25;
 
@@ -198,21 +255,6 @@ namespace HP_Z440_FanControl.Helpers
 
         /// <summary>Fallback factory BIOS idle PWM byte for Memory if live boot values were not captured.</summary>
         public const byte DefaultFactoryMem = 0x2C;
-
-        /// <summary>
-        /// Returns the measured effective 100% PWM ceiling byte for the given channel register.
-        /// </summary>
-        public static byte GetMaxEffectivePwmByte(byte regOffset)
-        {
-            switch (regOffset)
-            {
-                case RegPwmCpu: return MaxEffectivePwmCpu;
-                case RegPwmRear: return MaxEffectivePwmRear;
-                case RegPwmFront: return MaxEffectivePwmFront;
-                case RegPwmMem: return MaxEffectivePwmMem;
-                default: return MaxSafePwmByte;
-            }
-        }
 
         #endregion
     }

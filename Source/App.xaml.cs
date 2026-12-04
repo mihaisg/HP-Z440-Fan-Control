@@ -3,6 +3,7 @@ using HP_Z440_FanControl.Helpers;
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -22,17 +23,26 @@ namespace HP_Z440_FanControl
     {
         #region Constants
 
+        /// <summary>CLI flag launching post-exit driver and LocalAppData cleanup mode.</summary>
         private const string CleanupArgFlag = "--cleanup";
+
+        /// <summary>CLI flag launching the headless parent-process supervisor watchdog.</summary>
         private const string WatchdogArgFlag = "--watchdog";
+
+        /// <summary>Expected argument count for cleanup mode (--cleanup &lt;waitPid&gt;).</summary>
         private const int CleanupArgCount = 2;
+
+        /// <summary>Expected argument count for watchdog mode (--watchdog &lt;pid&gt; &lt;cpu&gt; &lt;rear&gt; &lt;front&gt; &lt;mem&gt;).</summary>
         private const int WatchdogArgCount = 6;
 
-        private const string SingleInstanceMutexName = "HP_Z440_FanControl_SingleInstance_Lock";
-        private const int SingleInstanceWaitTimeoutMs = 1500;
+        /// <summary>Maximum wait time (ms) to acquire the single-instance mutex during UAC elevation handoff.</summary>
+        private const int SingleInstanceWaitTimeoutMs = 2000;
 
         #endregion
 
         #region State
+
+        private static readonly object InstanceLock = new object();
 
         // Atomic 0/1 flag guaranteeing BIOS defaults are restored at most once across all exit/crash paths
         private static int _restoredOnExit;
@@ -56,62 +66,32 @@ namespace HP_Z440_FanControl
             string[] args = e?.Args ?? Array.Empty<string>();
 
             // Post-watchdog cleanup mode: never loads inpoutx64.dll, removes inpoutx64.sys + LocalAppData cache
-            if (args.Length == CleanupArgCount &&
-                string.Equals(args[0], CleanupArgFlag, StringComparison.OrdinalIgnoreCase) &&
-                int.TryParse(args[1], out int waitPid) &&
-                waitPid > 0)
+            if (IsCleanupInvocation(args, out int waitPid))
             {
-                _isHelperProcess = true;
-                ShutdownMode = ShutdownMode.OnExplicitShutdown;
-                try
-                {
-                    CleanupHelper.RunCleanup(waitPid);
-                }
-                finally
-                {
-                    Shutdown(0);
-                }
+                RunHelperAndShutdown(() => CleanupHelper.RunCleanup(waitPid));
                 return;
             }
 
             // Headless watchdog mode: waits for parent PID to exit (including Task Manager End Task)
-            if (args.Length == WatchdogArgCount &&
-                string.Equals(args[0], WatchdogArgFlag, StringComparison.OrdinalIgnoreCase))
+            if (IsWatchdogInvocation(args))
             {
-                _isHelperProcess = true;
-                ShutdownMode = ShutdownMode.OnExplicitShutdown;
-                try
-                {
-                    RunWatchdog(args);
-                }
-                finally
-                {
-                    Shutdown(0);
-                }
+                RunHelperAndShutdown(() => RunWatchdog(args));
                 return;
             }
 
             // Single-instance guard: block duplicate UI launches before touching hardware or BIOS hooks
             if (!AcquireSingleInstanceLock())
             {
-                _isHelperProcess = true;
-                ShutdownMode = ShutdownMode.OnExplicitShutdown;
-                try
-                {
-                    await ShowAlreadyRunningDialogAsync();
-                }
-                finally
-                {
-                    Shutdown(0);
-                }
+                await RunAsyncHelperAndShutdown(ShowAlreadyRunningDialogAsync);
                 return;
             }
 
             base.OnStartup(e);
 
-            // Global crash and Windows logoff/shutdown safety nets
+            // Global crash, process-exit, and Windows logoff/shutdown safety nets
             DispatcherUnhandledException += App_DispatcherUnhandledException;
             AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
+            AppDomain.CurrentDomain.ProcessExit += CurrentDomain_ProcessExit;
             TaskScheduler.UnobservedTaskException += TaskScheduler_UnobservedTaskException;
             SessionEnding += App_SessionEnding;
 
@@ -132,12 +112,68 @@ namespace HP_Z440_FanControl
                 // Unsubscribe static/application handlers cleanly
                 DispatcherUnhandledException -= App_DispatcherUnhandledException;
                 AppDomain.CurrentDomain.UnhandledException -= CurrentDomain_UnhandledException;
+                AppDomain.CurrentDomain.ProcessExit -= CurrentDomain_ProcessExit;
                 TaskScheduler.UnobservedTaskException -= TaskScheduler_UnobservedTaskException;
                 SessionEnding -= App_SessionEnding;
             }
 
             ReleaseSingleInstanceLock();
             base.OnExit(e);
+        }
+
+        /// <summary>
+        /// Determines whether the application was launched in post-exit cleanup mode with a valid parent PID.
+        /// </summary>
+        private static bool IsCleanupInvocation(string[] args, out int waitPid)
+        {
+            waitPid = 0;
+            return args.Length == CleanupArgCount &&
+                   string.Equals(args[0], CleanupArgFlag, StringComparison.OrdinalIgnoreCase) &&
+                   int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out waitPid) &&
+                   waitPid > 0;
+        }
+
+        /// <summary>
+        /// Determines whether the application was launched in headless watchdog mode.
+        /// </summary>
+        private static bool IsWatchdogInvocation(string[] args)
+        {
+            return args.Length == WatchdogArgCount &&
+                   string.Equals(args[0], WatchdogArgFlag, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Executes a synchronous helper routine without initializing the main window, then terminates cleanly.
+        /// </summary>
+        private void RunHelperAndShutdown(Action helperAction)
+        {
+            _isHelperProcess = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            try
+            {
+                helperAction();
+            }
+            finally
+            {
+                Shutdown(0);
+            }
+        }
+
+        /// <summary>
+        /// Executes an asynchronous helper routine without initializing the main window, then terminates cleanly.
+        /// </summary>
+        private async Task RunAsyncHelperAndShutdown(Func<Task> helperAction)
+        {
+            _isHelperProcess = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            try
+            {
+                await helperAction();
+            }
+            finally
+            {
+                Shutdown(0);
+            }
         }
 
         #endregion
@@ -150,38 +186,46 @@ namespace HP_Z440_FanControl
         /// </summary>
         private static bool AcquireSingleInstanceLock()
         {
-            try
+            lock (InstanceLock)
             {
-                _instanceMutex = new Mutex(false, SingleInstanceMutexName);
+                if (_instanceMutex != null)
+                    return _ownsInstanceMutex;
 
                 try
                 {
-                    _ownsInstanceMutex = _instanceMutex.WaitOne(SingleInstanceWaitTimeoutMs);
-                }
-                catch (AbandonedMutexException)
-                {
-                    // Previous instance terminated abruptly (e.g., End Task); ownership is now ours
-                    _ownsInstanceMutex = true;
-                }
+                    var mutex = new Mutex(false, Variables.SingleInstanceMutexName);
+                    bool owns;
 
-                if (!_ownsInstanceMutex)
+                    try
+                    {
+                        owns = mutex.WaitOne(SingleInstanceWaitTimeoutMs);
+                    }
+                    catch (AbandonedMutexException)
+                    {
+                        // Previous instance terminated abruptly (e.g., End Task); ownership is now ours
+                        owns = true;
+                    }
+
+                    if (!owns)
+                    {
+                        mutex.Dispose();
+                        return false;
+                    }
+
+                    _instanceMutex = mutex;
+                    _ownsInstanceMutex = true;
+                    return true;
+                }
+                catch (UnauthorizedAccessException)
                 {
-                    _instanceMutex.Dispose();
-                    _instanceMutex = null;
+                    // An elevated (Administrator) instance already holds the lock
                     return false;
                 }
-
-                return true;
-            }
-            catch (UnauthorizedAccessException)
-            {
-                // An elevated (Administrator) instance already holds the lock
-                return false;
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"Single-instance mutex check failed: {ex.Message}");
-                return true;
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"Single-instance mutex check failed: {ex.Message}");
+                    return true;
+                }
             }
         }
 
@@ -190,15 +234,25 @@ namespace HP_Z440_FanControl
         /// </summary>
         public static void ReleaseSingleInstanceLock()
         {
-            if (_instanceMutex == null)
+            Mutex mutex;
+            bool owns;
+
+            lock (InstanceLock)
+            {
+                mutex = _instanceMutex;
+                owns = _ownsInstanceMutex;
+                _instanceMutex = null;
+                _ownsInstanceMutex = false;
+            }
+
+            if (mutex == null)
                 return;
 
             try
             {
-                if (_ownsInstanceMutex)
+                if (owns)
                 {
-                    _instanceMutex.ReleaseMutex();
-                    _ownsInstanceMutex = false;
+                    mutex.ReleaseMutex();
                 }
             }
             catch (Exception ex)
@@ -207,8 +261,7 @@ namespace HP_Z440_FanControl
             }
             finally
             {
-                _instanceMutex.Dispose();
-                _instanceMutex = null;
+                mutex.Dispose();
             }
         }
 
@@ -244,7 +297,7 @@ namespace HP_Z440_FanControl
                 };
                 Grid.SetColumn(symbolIcon, 0);
 
-                var textBlock = new System.Windows.Controls.TextBlock
+                var textBlock = new Wpf.Ui.Controls.TextBlock
                 {
                     Text = message,
                     TextWrapping = TextWrapping.Wrap,
@@ -261,7 +314,6 @@ namespace HP_Z440_FanControl
                     Title = title,
                     Content = contentPanel,
                     Width = 480,
-                    MaxWidth = 480,
                     SizeToContent = SizeToContent.Height,
                     ResizeMode = ResizeMode.NoResize,
                     WindowStartupLocation = WindowStartupLocation.CenterScreen,
@@ -274,13 +326,16 @@ namespace HP_Z440_FanControl
                     }
                 };
 
-                msgBox.Loaded += (s, e) =>
+                RoutedEventHandler loadedHandler = null;
+                loadedHandler = (s, e) =>
                 {
+                    msgBox.Loaded -= loadedHandler;
                     msgBox.MinHeight = msgBox.ActualHeight;
                     msgBox.MaxHeight = msgBox.ActualHeight;
                     msgBox.MinWidth = msgBox.ActualWidth;
                     msgBox.MaxWidth = msgBox.ActualWidth;
                 };
+                msgBox.Loaded += loadedHandler;
 
                 await msgBox.ShowDialogAsync();
             }
@@ -309,11 +364,11 @@ namespace HP_Z440_FanControl
 
             try
             {
-                if (!int.TryParse(args[1], out int parentPid) || parentPid <= 0) return;
-                if (!byte.TryParse(args[2], out byte fCpu)) return;
-                if (!byte.TryParse(args[3], out byte fRear)) return;
-                if (!byte.TryParse(args[4], out byte fFront)) return;
-                if (!byte.TryParse(args[5], out byte fMem)) return;
+                if (!int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int parentPid) || parentPid <= 0) return;
+                if (!byte.TryParse(args[2], NumberStyles.None, CultureInfo.InvariantCulture, out byte fCpu)) return;
+                if (!byte.TryParse(args[3], NumberStyles.None, CultureInfo.InvariantCulture, out byte fRear)) return;
+                if (!byte.TryParse(args[4], NumberStyles.None, CultureInfo.InvariantCulture, out byte fFront)) return;
+                if (!byte.TryParse(args[5], NumberStyles.None, CultureInfo.InvariantCulture, out byte fMem)) return;
 
                 shouldLaunchCleanup = true;
 
@@ -389,6 +444,14 @@ namespace HP_Z440_FanControl
         /// Restores BIOS fan defaults when Windows logs off or shuts down.
         /// </summary>
         private void App_SessionEnding(object sender, SessionEndingCancelEventArgs e)
+        {
+            TryRestoreBiosOnce();
+        }
+
+        /// <summary>
+        /// Restores BIOS fan defaults if the process exits directly (e.g., via Environment.Exit).
+        /// </summary>
+        private void CurrentDomain_ProcessExit(object sender, EventArgs e)
         {
             TryRestoreBiosOnce();
         }

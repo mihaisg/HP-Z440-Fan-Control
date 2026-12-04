@@ -70,6 +70,19 @@ namespace HP_Z440_FanControl.Services
 
         private readonly object _stateLock = new object();
         private double _effectiveTempC;
+        private int _invalidTempStreak;
+
+        /// <summary>
+        /// True when consecutive invalid (&lt;= 0 °C) CPU readings have reached the failsafe threshold.
+        /// </summary>
+        public bool IsSensorFaultActive
+        {
+            get
+            {
+                lock (_stateLock)
+                    return _invalidTempStreak >= Variables.MaxInvalidTempStreak;
+            }
+        }
 
         #endregion
 
@@ -232,6 +245,9 @@ namespace HP_Z440_FanControl.Services
             return null;
         }
 
+        /// <summary>
+        /// Returns true if the WMI setting name corresponds to HP's BIOS fan idle floor setting.
+        /// </summary>
         private static bool IsFanIdleSettingName(string name)
         {
             if (string.IsNullOrWhiteSpace(name))
@@ -242,6 +258,9 @@ namespace HP_Z440_FanControl.Services
                    name.IndexOf("Minimum Fan", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
+        /// <summary>
+        /// Parses either a comma-delimited WMI enumeration string (marked with '*') or a single BIOS token.
+        /// </summary>
         private static bool TryParseBiosLevel(string rawValue, out int level, out int maxLevel)
         {
             level = 0;
@@ -270,6 +289,9 @@ namespace HP_Z440_FanControl.Services
             return TryParseSingleBiosToken(clean, out level, out maxLevel);
         }
 
+        /// <summary>
+        /// Parses a single BIOS idle bar token in '+'/'-' bar, "x/y" ratio, or numeric step format.
+        /// </summary>
         private static bool TryParseSingleBiosToken(string token, out int level, out int maxLevel)
         {
             level = 0;
@@ -282,7 +304,6 @@ namespace HP_Z440_FanControl.Services
             {
                 int plusCount = token.Count(c => c == '+');
                 level = ClampInt(plusCount, MinBiosStep, MaxBiosStep);
-                maxLevel = MaxBiosStep;
                 return true;
             }
 
@@ -291,10 +312,12 @@ namespace HP_Z440_FanControl.Services
             if (slashParts.Length == 2 &&
                 int.TryParse(slashParts[0].Trim(), out int lhs) &&
                 int.TryParse(slashParts[1].Trim(), out int rhs) &&
-                lhs >= 0 && lhs <= rhs && rhs <= 10)
+                lhs >= 0 && rhs > 0 && lhs <= rhs && rhs <= 10)
             {
-                level = ClampInt(lhs, MinBiosStep, MaxBiosStep);
-                maxLevel = MaxBiosStep;
+                if (rhs <= MaxBiosStep)
+                    maxLevel = rhs;
+
+                level = ClampInt(lhs, MinBiosStep, maxLevel);
                 return true;
             }
 
@@ -302,7 +325,6 @@ namespace HP_Z440_FanControl.Services
             if (int.TryParse(token, out int single) && single >= MinBiosStep && single <= MaxBiosStep)
             {
                 level = single;
-                maxLevel = MaxBiosStep;
                 return true;
             }
 
@@ -376,7 +398,9 @@ namespace HP_Z440_FanControl.Services
         /// </summary>
         public static int PwmByteToPercent(byte raw, byte regOffset)
         {
-            if (raw == 0)
+            byte maxByte = Variables.GetMaxEffectivePwmByte(regOffset);
+
+            if (raw == 0 || raw == Variables.InvalidBusReadByte)
                 return 0;
 
             if (raw <= Variables.MinSafePwmByte)
@@ -385,7 +409,6 @@ namespace HP_Z440_FanControl.Services
                 return ClampInt(lowPct, 0, Variables.MinSafeDutyPercent);
             }
 
-            byte maxByte = Variables.GetMaxEffectivePwmByte(regOffset);
             if (raw >= maxByte)
                 return Variables.MaxSafeDutyPercent;
 
@@ -400,19 +423,21 @@ namespace HP_Z440_FanControl.Services
         #region 4-Point Curve Evaluation
 
         /// <summary>
-        /// Clears the tracked hysteresis temperature so the next poll starts fresh.
+        /// Clears the tracked hysteresis temperature and invalid-sensor streak so the next poll starts fresh.
         /// </summary>
         public void ResetHysteresis()
         {
             lock (_stateLock)
             {
                 _effectiveTempC = 0.0;
+                _invalidTempStreak = 0;
             }
         }
 
         /// <summary>
         /// Computes target duty percentage within [minLimitPct, maxLimitPct] using piecewise linear
-        /// interpolation and a 2 °C ramp-down hysteresis band to prevent fan oscillation.
+        /// interpolation, non-decreasing duty enforcement, 2 °C ramp-down hysteresis, and persistent
+        /// 0 °C sensor-fault failsafe escalation.
         /// </summary>
         public int EvaluateDutyPercent(
             int liveCpuTempC,
@@ -433,30 +458,76 @@ namespace HP_Z440_FanControl.Services
             if (sorted.Length == 0)
                 return ClampInt(DefaultFallbackDutyPercent, minLimitPct, maxLimitPct);
 
-            double effectiveTemp;
+            // Enforce non-decreasing duty percentages without mutating caller points
+            double[] duties = new double[sorted.Length];
+            for (int i = 0; i < sorted.Length; i++)
+            {
+                double rawDuty = double.IsNaN(sorted[i].DutyPercent) || double.IsInfinity(sorted[i].DutyPercent)
+                    ? DefaultFallbackDutyPercent
+                    : sorted[i].DutyPercent;
+
+                double clampedDuty = ClampInt((int)Math.Round(rawDuty), minLimitPct, maxLimitPct);
+                duties[i] = i == 0 ? clampedDuty : Math.Max(duties[i - 1], clampedDuty);
+            }
+
+            double effectiveTemp = UpdateHysteresisAndFaultState(liveCpuTempC, out bool sensorFaultActive);
+            int targetDuty = InterpolateCurveDuty(sorted, duties, effectiveTemp, minLimitPct, maxLimitPct);
+
+            if (sensorFaultActive)
+            {
+                int failsafeDuty = ClampInt(Variables.SensorFaultFallbackDutyPercent, minLimitPct, maxLimitPct);
+                return Math.Max(targetDuty, failsafeDuty);
+            }
+
+            return targetDuty;
+        }
+
+        /// <summary>
+        /// Updates the 2 °C downward hysteresis temperature and consecutive invalid-reading streak.
+        /// </summary>
+        private double UpdateHysteresisAndFaultState(int liveCpuTempC, out bool sensorFaultActive)
+        {
             lock (_stateLock)
             {
-                // Ignore transient invalid (<= 0 °C) readings so fans never drop out on a bus glitch
                 if (liveCpuTempC > 0)
                 {
+                    _invalidTempStreak = 0;
+
                     if (_effectiveTempC <= 0.0 || liveCpuTempC > _effectiveTempC)
                     {
                         _effectiveTempC = liveCpuTempC;
                     }
-                    else if (liveCpuTempC < (_effectiveTempC - HysteresisC))
+                    else if (liveCpuTempC <= (_effectiveTempC - HysteresisC))
                     {
                         _effectiveTempC = liveCpuTempC;
                     }
                 }
+                else
+                {
+                    if (_invalidTempStreak < Variables.MaxInvalidTempStreak)
+                        _invalidTempStreak++;
+                }
 
-                effectiveTemp = _effectiveTempC;
+                sensorFaultActive = _invalidTempStreak >= Variables.MaxInvalidTempStreak;
+                return _effectiveTempC;
             }
+        }
 
+        /// <summary>
+        /// Performs piecewise linear interpolation across sorted curve points for <paramref name="effectiveTemp"/>.
+        /// </summary>
+        private static int InterpolateCurveDuty(
+            CurvePoint[] sorted,
+            double[] duties,
+            double effectiveTemp,
+            int minLimitPct,
+            int maxLimitPct)
+        {
             if (effectiveTemp <= 0.0 || effectiveTemp <= sorted[0].TempC)
-                return ClampPercent(sorted[0].DutyPercent, minLimitPct, maxLimitPct);
+                return ClampPercent(duties[0], minLimitPct, maxLimitPct);
 
             if (effectiveTemp >= sorted[sorted.Length - 1].TempC)
-                return ClampPercent(sorted[sorted.Length - 1].DutyPercent, minLimitPct, maxLimitPct);
+                return ClampPercent(duties[duties.Length - 1], minLimitPct, maxLimitPct);
 
             for (int i = 0; i < sorted.Length - 1; i++)
             {
@@ -467,15 +538,15 @@ namespace HP_Z440_FanControl.Services
                 {
                     double span = b.TempC - a.TempC;
                     if (span <= 0.0)
-                        return ClampPercent(Math.Max(a.DutyPercent, b.DutyPercent), minLimitPct, maxLimitPct);
+                        return ClampPercent(Math.Max(duties[i], duties[i + 1]), minLimitPct, maxLimitPct);
 
                     double ratio = (effectiveTemp - a.TempC) / span;
-                    double interpolated = a.DutyPercent + (ratio * (b.DutyPercent - a.DutyPercent));
+                    double interpolated = duties[i] + (ratio * (duties[i + 1] - duties[i]));
                     return ClampPercent(interpolated, minLimitPct, maxLimitPct);
                 }
             }
 
-            return ClampPercent(sorted[0].DutyPercent, minLimitPct, maxLimitPct);
+            return ClampPercent(duties[0], minLimitPct, maxLimitPct);
         }
 
         #endregion
@@ -483,13 +554,14 @@ namespace HP_Z440_FanControl.Services
         #region JSON Profile Persistence
 
         /// <summary>
-        /// Sanitizes and atomically writes the fan profile to disk as UTF-8 JSON.
+        /// Sanitizes and atomically writes the versioned fan profile to disk as indented UTF-8 JSON.
         /// </summary>
         public static void SaveProfile(FanProfile profile, string filePath = null)
         {
             if (profile == null)
                 throw new ArgumentNullException(nameof(profile));
 
+            profile.SchemaVersion = FanProfile.CurrentSchemaVersion;
             profile.Sanitize();
 
             string targetPath = string.IsNullOrWhiteSpace(filePath)
@@ -506,16 +578,15 @@ namespace HP_Z440_FanControl.Services
                     if (!string.IsNullOrEmpty(dir))
                         Directory.CreateDirectory(dir);
 
-                    var serializer = new DataContractJsonSerializer(typeof(FanProfile));
-                    byte[] utf8Bytes;
-                    using (var ms = new MemoryStream())
-                    {
-                        serializer.WriteObject(ms, profile);
-                        utf8Bytes = ms.ToArray();
-                    }
-
                     // Write to a temporary file first so an abrupt crash never corrupts the saved profile
-                    File.WriteAllBytes(tempPath, utf8Bytes);
+                    using (var ms = new MemoryStream())
+                    using (var writer = JsonReaderWriterFactory.CreateJsonWriter(ms, Encoding.UTF8, ownsStream: false, indent: true))
+                    {
+                        var serializer = new DataContractJsonSerializer(typeof(FanProfile));
+                        serializer.WriteObject(writer, profile);
+                        writer.Flush();
+                        File.WriteAllBytes(tempPath, ms.ToArray());
+                    }
 
                     if (File.Exists(targetPath))
                     {
@@ -528,17 +599,20 @@ namespace HP_Z440_FanControl.Services
                 }
                 catch
                 {
-                    TryDeleteTempFileSafe(tempPath);
+                    TryDeleteFileSafe(tempPath);
                     throw;
                 }
             }
         }
 
         /// <summary>
-        /// Loads and sanitizes the saved fan profile from disk, returning null if missing or unreadable.
+        /// Loads and sanitizes the saved fan profile from disk. Deletes the file and returns null
+        /// if its schema version does not match <see cref="FanProfile.CurrentSchemaVersion"/> or if it is unreadable.
         /// </summary>
-        public static FanProfile LoadProfile(string filePath = null)
+        public static FanProfile LoadProfile(out bool deletedIncompatible, string filePath = null)
         {
+            deletedIncompatible = false;
+
             string targetPath = string.IsNullOrWhiteSpace(filePath)
                 ? Variables.ProfileJsonPath
                 : filePath;
@@ -548,51 +622,82 @@ namespace HP_Z440_FanControl.Services
                 if (!File.Exists(targetPath))
                     return null;
 
+                byte[] bytes;
                 try
                 {
-                    string json = File.ReadAllText(targetPath, Encoding.UTF8);
-                    if (string.IsNullOrWhiteSpace(json))
-                        return null;
+                    bytes = File.ReadAllBytes(targetPath);
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"LoadProfile could not read '{targetPath}': {ex.Message}");
+                    return null;
+                }
 
+                if (bytes.Length == 0)
+                {
+                    deletedIncompatible = TryDeleteFileSafe(targetPath);
+                    return null;
+                }
+
+                try
+                {
                     var serializer = new DataContractJsonSerializer(typeof(FanProfile));
-                    using (var ms = new MemoryStream(Encoding.UTF8.GetBytes(json)))
+                    using (var ms = new MemoryStream(bytes))
                     {
                         var profile = serializer.ReadObject(ms) as FanProfile;
-                        profile?.Sanitize();
+                        if (profile == null || profile.SchemaVersion != FanProfile.CurrentSchemaVersion)
+                        {
+                            deletedIncompatible = TryDeleteFileSafe(targetPath);
+                            return null;
+                        }
+
+                        profile.Sanitize();
                         return profile;
                     }
                 }
                 catch (Exception ex)
                 {
                     Debug.WriteLine($"LoadProfile failed for '{targetPath}': {ex.Message}");
+                    deletedIncompatible = TryDeleteFileSafe(targetPath);
                     return null;
                 }
             }
         }
 
-        private static void TryDeleteTempFileSafe(string tempPath)
+        private static bool TryDeleteFileSafe(string filePath)
         {
             try
             {
-                if (File.Exists(tempPath))
-                    File.Delete(tempPath);
+                if (File.Exists(filePath))
+                {
+                    File.Delete(filePath);
+                    return true;
+                }
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Failed to delete temporary profile '{tempPath}': {ex.Message}");
+                Debug.WriteLine($"Failed to delete file '{filePath}': {ex.Message}");
             }
+
+            return false;
         }
 
         #endregion
 
         #region Internal Math Helpers
 
+        /// <summary>
+        /// Clamps minimum and maximum duty percentage limits so <paramref name="minPct"/> &lt; <paramref name="maxPct"/>.
+        /// </summary>
         private static void NormalizeLimits(ref int minPct, ref int maxPct)
         {
             minPct = ClampInt(minPct, Variables.MinSafeDutyPercent, Variables.MaxSafeDutyPercent - 1);
             maxPct = ClampInt(maxPct, minPct + 1, Variables.MaxSafeDutyPercent);
         }
 
+        /// <summary>
+        /// Rounds and clamps a floating-point duty percentage into [<paramref name="minPct"/>, <paramref name="maxPct"/>].
+        /// </summary>
         private static int ClampPercent(double value, int minPct, int maxPct)
         {
             if (double.IsNaN(value) || double.IsInfinity(value))
@@ -601,6 +706,9 @@ namespace HP_Z440_FanControl.Services
             return ClampInt((int)Math.Round(value), minPct, maxPct);
         }
 
+        /// <summary>
+        /// Clamps an integer <paramref name="value"/> into [<paramref name="min"/>, <paramref name="max"/>].
+        /// </summary>
         private static int ClampInt(int value, int min, int max)
         {
             if (value < min) return min;

@@ -2,7 +2,6 @@
 using System;
 using System.Diagnostics;
 using System.Drawing;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -27,7 +26,7 @@ namespace HP_Z440_FanControl.Helpers
     /// </summary>
     public sealed class TrayIconHelper : IDisposable
     {
-        #region Win32 & DWM Interop
+        #region Win32, DWM & DPI Interop
 
         private const int DwmwaUseImmersiveDarkMode = 20;
         private const int DwmwaWindowCornerPreference = 33;
@@ -37,9 +36,26 @@ namespace HP_Z440_FanControl.Helpers
         // COLORREF (0x00BBGGRR) matching WPF-UI CardStrokeColorDefaultBrush (#333333)
         private const uint FluentBorderColorRef = 0x00333333;
 
+        private const uint MonitorDefaultToNearest = 2;
+        private const int MdtEffectiveDpi = 0;
+        private const double StandardDpi = 96.0;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Win32Point
+        {
+            public int X;
+            public int Y;
+        }
+
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr MonitorFromPoint(Win32Point pt, uint dwFlags);
+
+        [DllImport("shcore.dll")]
+        private static extern int GetDpiForMonitor(IntPtr hmonitor, int dpiType, out uint dpiX, out uint dpiY);
 
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
@@ -67,6 +83,7 @@ namespace HP_Z440_FanControl.Helpers
         private const string ResHoverFill = "SubtleFillColorSecondaryBrush";
         private const string ResSelectedFill = "SubtleFillColorTertiaryBrush";
 
+        private static readonly Brush ShowAccentBrush = CreateFrozenBrush(0x38, 0xBD, 0xF8);
         private static readonly Brush OnlineAccentBrush = CreateFrozenBrush(0x22, 0xC5, 0x5E);
         private static readonly Brush ManualAccentBrush = CreateFrozenBrush(0x60, 0xA5, 0xFA);
         private static readonly Brush CurveAccentBrush = CreateFrozenBrush(0xA7, 0x8B, 0xFA);
@@ -149,43 +166,51 @@ namespace HP_Z440_FanControl.Helpers
         {
             _owner = owner ?? throw new ArgumentNullException(nameof(owner));
 
-            _statusIcon = new SymbolIcon
+            try
             {
-                Symbol = SymbolRegular.ShieldError24,
-                Foreground = WarningAccentBrush,
-                FontSize = 14,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 10, 0)
-            };
+                _statusIcon = new SymbolIcon
+                {
+                    Symbol = SymbolRegular.ShieldError24,
+                    Foreground = WarningAccentBrush,
+                    FontSize = 14,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(0, 0, 10, 0)
+                };
 
-            _statusText = new TextBlock
+                _statusText = new TextBlock
+                {
+                    Text = "Admin Required",
+                    FontFamily = UiFont,
+                    FontSize = 14,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                _statusText.SetResourceReference(TextBlock.ForegroundProperty, ResTextSecondary);
+
+                _rowShow = CreateActionRow("Show", SymbolRegular.Window24, ShowAccentBrush, () => ShowRequested?.Invoke());
+                _rowBios = CreateActionRow("BIOS Mode", SymbolRegular.ShieldCheckmark24, OnlineAccentBrush, () => BiosModeRequested?.Invoke());
+                _rowManual = CreateActionRow("Manual Mode", SymbolRegular.Options24, ManualAccentBrush, () => ManualModeRequested?.Invoke());
+                _rowCurve = CreateActionRow("Curve Mode", SymbolRegular.DataTrending24, CurveAccentBrush, () => CurveModeRequested?.Invoke());
+                _rowExit = CreateActionRow("Exit", SymbolRegular.Power24, ErrorAccentBrush, () => ExitRequested?.Invoke());
+
+                _rootStack = BuildRootStack();
+                _flyoutWindow = BuildFlyoutWindow(_rootStack);
+
+                _extractedIcon = TryExtractAppIcon();
+                _notifyIcon = new Forms.NotifyIcon
+                {
+                    Icon = _extractedIcon ?? SystemIcons.Application,
+                    Visible = true
+                };
+                SetNotifyIconText($"{AppTitle} (Admin Required)");
+
+                _notifyIcon.MouseUp += NotifyIcon_MouseUp;
+                _notifyIcon.DoubleClick += NotifyIcon_DoubleClick;
+            }
+            catch
             {
-                Text = "Admin Required",
-                FontFamily = UiFont,
-                FontSize = 14,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            _statusText.SetResourceReference(TextBlock.ForegroundProperty, ResTextSecondary);
-
-            _rowShow = CreateActionRow("Show", SymbolRegular.Window24, 0x38, 0xBD, 0xF8, () => ShowRequested?.Invoke());
-            _rowBios = CreateActionRow("BIOS Mode", SymbolRegular.ShieldCheckmark24, 0x22, 0xC5, 0x5E, () => BiosModeRequested?.Invoke());
-            _rowManual = CreateActionRow("Manual Mode", SymbolRegular.Options24, 0x60, 0xA5, 0xFA, () => ManualModeRequested?.Invoke());
-            _rowCurve = CreateActionRow("Curve Mode", SymbolRegular.DataTrending24, 0xA7, 0x8B, 0xFA, () => CurveModeRequested?.Invoke());
-            _rowExit = CreateActionRow("Exit", SymbolRegular.Power24, 0xEF, 0x44, 0x44, () => ExitRequested?.Invoke());
-
-            _rootStack = BuildRootStack();
-            _flyoutWindow = BuildFlyoutWindow(_rootStack);
-
-            _extractedIcon = TryExtractAppIcon();
-            _notifyIcon = new Forms.NotifyIcon
-            {
-                Icon = _extractedIcon ?? SystemIcons.Application,
-                Visible = true
-            };
-            SetNotifyIconText($"{AppTitle} (Admin Required)");
-
-            _notifyIcon.MouseUp += NotifyIcon_MouseUp;
-            _notifyIcon.DoubleClick += NotifyIcon_DoubleClick;
+                Dispose();
+                throw;
+            }
         }
 
         #endregion
@@ -197,75 +222,40 @@ namespace HP_Z440_FanControl.Helpers
         /// </summary>
         public void SetElevationState(bool isElevated, bool isUnsupportedHardware = false)
         {
-            if (_isDisposed)
-                return;
-
-            _isElevated = isElevated;
-            _isUnsupportedHardware = isUnsupportedHardware;
-
-            if (isUnsupportedHardware)
+            RunOnUiThread(() =>
             {
-                SetNotifyIconText($"{AppTitle} (Unsupported PC)");
-                UpdateStatusHeader("Unsupported PC", SymbolRegular.ErrorCircle24, ErrorAccentBrush);
-                ClearModeHighlights();
-                return;
-            }
+                if (_isDisposed)
+                    return;
 
-            if (!isElevated)
-            {
-                SetNotifyIconText($"{AppTitle} (Admin Required)");
-                UpdateStatusHeader("Admin Required", SymbolRegular.ShieldError24, WarningAccentBrush);
-                ClearModeHighlights();
-                return;
-            }
+                _isElevated = isElevated;
+                _isUnsupportedHardware = isUnsupportedHardware;
 
-            UpdateActiveMode(_currentMode);
+                if (isUnsupportedHardware)
+                {
+                    SetNotifyIconText($"{AppTitle} (Unsupported PC)");
+                    UpdateStatusHeader("Unsupported PC", SymbolRegular.ErrorCircle24, ErrorAccentBrush);
+                    ClearModeHighlights();
+                    return;
+                }
+
+                if (!isElevated)
+                {
+                    SetNotifyIconText($"{AppTitle} (Admin Required)");
+                    UpdateStatusHeader("Admin Required", SymbolRegular.ShieldError24, WarningAccentBrush);
+                    ClearModeHighlights();
+                    return;
+                }
+
+                UpdateActiveModeCore(_currentMode);
+            });
         }
 
         /// <summary>
-        /// Updates the active checkmark, subtle row highlight, status header, and tooltip text for the current mode.
+        /// Updates the active row highlight, status header, and tooltip text for the current mode.
         /// </summary>
         public void UpdateActiveMode(FanControlMode mode)
         {
-            if (_isDisposed)
-                return;
-
-            _currentMode = mode;
-
-            if (_isUnsupportedHardware || !_isElevated)
-            {
-                ClearModeHighlights();
-                return;
-            }
-
-            string modeLabel = GetModeDisplayName(mode);
-            GetModeVisuals(mode, out SymbolRegular modeSymbol, out Brush modeBrush);
-
-            SetNotifyIconText($"{AppTitle} ({modeLabel})");
-            UpdateStatusHeader(modeLabel, modeSymbol, modeBrush);
-
-            SetRowSelected(_rowBios, mode == FanControlMode.BiosAuto);
-            SetRowSelected(_rowManual, mode == FanControlMode.Manual);
-            SetRowSelected(_rowCurve, mode == FanControlMode.CustomCurve);
-        }
-
-        private static void GetModeVisuals(FanControlMode mode, out SymbolRegular symbol, out Brush brush)
-        {
-            switch (mode)
-            {
-                case FanControlMode.Manual:
-                    symbol = SymbolRegular.Options24;
-                    brush = ManualAccentBrush;
-                    break;
-                case FanControlMode.CustomCurve:
-                    symbol = SymbolRegular.DataTrending24;
-                    brush = CurveAccentBrush;
-                    break;
-                default:
-                    symbol = SymbolRegular.ShieldCheckmark24;
-                    brush = OnlineAccentBrush;
-                    break;
-            }
+            RunOnUiThread(() => UpdateActiveModeCore(mode));
         }
 
         /// <summary>
@@ -273,21 +263,24 @@ namespace HP_Z440_FanControl.Helpers
         /// </summary>
         public void ShowElevationRequiredNotice()
         {
-            if (_isDisposed || _notifyIcon == null)
-                return;
+            RunOnUiThread(() =>
+            {
+                if (_isDisposed || _notifyIcon == null)
+                    return;
 
-            try
-            {
-                _notifyIcon.ShowBalloonTip(
-                    BalloonTipTimeoutMs,
-                    AppTitle,
-                    "Administrator privileges are required to change fan modes.",
-                    Forms.ToolTipIcon.Warning);
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"TrayIconHelper.ShowElevationRequiredNotice failed: {ex.Message}");
-            }
+                try
+                {
+                    _notifyIcon.ShowBalloonTip(
+                        BalloonTipTimeoutMs,
+                        AppTitle,
+                        "Administrator privileges are required to change fan modes.",
+                        Forms.ToolTipIcon.Warning);
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"TrayIconHelper.ShowElevationRequiredNotice failed: {ex.Message}");
+                }
+            });
         }
 
         /// <summary>
@@ -295,50 +288,22 @@ namespace HP_Z440_FanControl.Helpers
         /// </summary>
         public void Dispose()
         {
-            if (_isDisposed)
-                return;
-
-            _isDisposed = true;
-
-            try
+            if (_flyoutWindow != null &&
+                !_flyoutWindow.Dispatcher.CheckAccess() &&
+                !_flyoutWindow.Dispatcher.HasShutdownStarted)
             {
-                if (_flyoutWindow != null)
+                try
                 {
-                    _flyoutWindow.SourceInitialized -= FlyoutWindow_SourceInitialized;
-                    _flyoutWindow.Deactivated -= FlyoutWindow_Deactivated;
-                    _flyoutWindow.PreviewKeyDown -= FlyoutWindow_PreviewKeyDown;
-                    _flyoutWindow.Close();
+                    _flyoutWindow.Dispatcher.Invoke(DisposeCore);
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"TrayIconHelper dispatcher dispose fallback: {ex.Message}");
                 }
             }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"TrayIconHelper flyout cleanup failed: {ex.Message}");
-            }
 
-            try
-            {
-                if (_notifyIcon != null)
-                {
-                    _notifyIcon.MouseUp -= NotifyIcon_MouseUp;
-                    _notifyIcon.DoubleClick -= NotifyIcon_DoubleClick;
-                    _notifyIcon.Visible = false;
-                    _notifyIcon.Icon = null;
-                    _notifyIcon.Dispose();
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"TrayIconHelper NotifyIcon cleanup failed: {ex.Message}");
-            }
-
-            try
-            {
-                _extractedIcon?.Dispose();
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"TrayIconHelper icon handle cleanup failed: {ex.Message}");
-            }
+            DisposeCore();
         }
 
         #endregion
@@ -382,6 +347,7 @@ namespace HP_Z440_FanControl.Helpers
                 MinWidth = 0,
                 MinHeight = 0,
                 Width = FlyoutWidth,
+                MaxWidth = FlyoutWidth,
                 SizeToContent = SizeToContent.Height,
                 Content = content
             };
@@ -433,18 +399,14 @@ namespace HP_Z440_FanControl.Helpers
         }
 
         /// <summary>
-        /// Builds a clickable flyout menu row with a colored symbol icon, label, hover highlight, and checkmark slot.
+        /// Builds a clickable flyout menu row with a colored symbol icon, label, and hover/selection states.
         /// </summary>
         private FlyoutRow CreateActionRow(
-                    string text,
-                    SymbolRegular iconSymbol,
-                    byte r,
-                    byte g,
-                    byte b,
-                    Action onClick)
+            string text,
+            SymbolRegular iconSymbol,
+            Brush iconBrush,
+            Action onClick)
         {
-            var iconBrush = CreateFrozenBrush(r, g, b);
-
             var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -490,58 +452,90 @@ namespace HP_Z440_FanControl.Helpers
                 IsSelected = false
             };
 
-            border.MouseEnter += (s, e) =>
-                border.SetResourceReference(Border.BackgroundProperty, ResHoverFill);
+            AttachRowInteractions(row, onClick);
+            return row;
+        }
 
-            border.MouseLeave += (s, e) => ApplyRowBackground(row);
+        private void AttachRowInteractions(FlyoutRow row, Action onClick)
+        {
+            row.Container.MouseEnter += (s, e) =>
+                row.Container.SetResourceReference(Border.BackgroundProperty, ResHoverFill);
 
-            border.MouseLeftButtonUp += (s, e) =>
+            row.Container.MouseLeave += (s, e) => ApplyRowBackground(row);
+
+            row.Container.MouseLeftButtonUp += (s, e) =>
             {
                 e.Handled = true;
                 HideFlyout();
                 InvokeActionSafely(onClick);
             };
-
-            return row;
         }
 
         #endregion
 
         #region Flyout Positioning & State Helpers
 
+        private void UpdateActiveModeCore(FanControlMode mode)
+        {
+            if (_isDisposed)
+                return;
+
+            _currentMode = mode;
+
+            if (_isUnsupportedHardware || !_isElevated)
+            {
+                ClearModeHighlights();
+                return;
+            }
+
+            string modeLabel = GetModeDisplayName(mode);
+            GetModeVisuals(mode, out SymbolRegular modeSymbol, out Brush modeBrush);
+
+            SetNotifyIconText($"{AppTitle} ({modeLabel})");
+            UpdateStatusHeader(modeLabel, modeSymbol, modeBrush);
+
+            SetRowSelected(_rowBios, mode == FanControlMode.BiosAuto);
+            SetRowSelected(_rowManual, mode == FanControlMode.Manual);
+            SetRowSelected(_rowCurve, mode == FanControlMode.CustomCurve);
+        }
+
+        private static void GetModeVisuals(FanControlMode mode, out SymbolRegular symbol, out Brush brush)
+        {
+            switch (mode)
+            {
+                case FanControlMode.Manual:
+                    symbol = SymbolRegular.Options24;
+                    brush = ManualAccentBrush;
+                    break;
+                case FanControlMode.CustomCurve:
+                    symbol = SymbolRegular.DataTrending24;
+                    brush = CurveAccentBrush;
+                    break;
+                default:
+                    symbol = SymbolRegular.ShieldCheckmark24;
+                    brush = OnlineAccentBrush;
+                    break;
+            }
+        }
+
         /// <summary>
         /// Measures the flyout content, clamps its position to the active monitor's work area, and displays it near the cursor.
         /// </summary>
         private void ShowFlyoutAtCursor()
         {
-            if (_isDisposed || _flyoutWindow == null)
+            if (_isDisposed)
                 return;
 
             try
             {
                 _rootStack.Measure(new System.Windows.Size(FlyoutWidth, double.PositiveInfinity));
                 double height = _rootStack.DesiredSize.Height > 0
-                    ? _rootStack.DesiredSize.Height + 2
+                    ? _rootStack.DesiredSize.Height + 2.0
                     : FallbackFlyoutHeight;
 
-                System.Drawing.Point cursorPx = Forms.Cursor.Position;
-                Point cursorDip = ConvertPixelsToDips(cursorPx.X, cursorPx.Y);
-                Rect workArea = GetWorkAreaDipsAtPoint(cursorPx);
-
-                double left = cursorDip.X - (FlyoutWidth * 0.45);
-                if (left + FlyoutWidth > workArea.Right - WorkAreaMargin)
-                    left = workArea.Right - FlyoutWidth - WorkAreaMargin;
-                if (left < workArea.Left + WorkAreaMargin)
-                    left = workArea.Left + WorkAreaMargin;
-
-                double top = cursorDip.Y - height - CursorVerticalGap;
-                if (top < workArea.Top + WorkAreaMargin)
-                    top = Math.Min(cursorDip.Y + CursorVerticalGap, workArea.Bottom - height - WorkAreaMargin);
-                if (top + height > workArea.Bottom - WorkAreaMargin)
-                    top = workArea.Bottom - height - WorkAreaMargin;
-
-                _flyoutWindow.Left = left;
-                _flyoutWindow.Top = top;
+                Point topLeft = CalculateFlyoutOrigin(Forms.Cursor.Position, height);
+                _flyoutWindow.Left = topLeft.X;
+                _flyoutWindow.Top = topLeft.Y;
                 _flyoutWindow.Show();
                 _flyoutWindow.Activate();
 
@@ -556,13 +550,37 @@ namespace HP_Z440_FanControl.Helpers
         }
 
         /// <summary>
+        /// Computes the clamped DIP top-left position for the flyout on the monitor containing <paramref name="cursorPx"/>.
+        /// </summary>
+        private Point CalculateFlyoutOrigin(System.Drawing.Point cursorPx, double flyoutHeight)
+        {
+            GetDpiScaleAtPoint(cursorPx, out double scaleX, out double scaleY);
+            Point cursorDip = new Point(cursorPx.X / scaleX, cursorPx.Y / scaleY);
+            Rect workArea = GetWorkAreaDipsAtPoint(cursorPx, scaleX, scaleY);
+
+            double left = cursorDip.X - (FlyoutWidth * 0.45);
+            if (left + FlyoutWidth > workArea.Right - WorkAreaMargin)
+                left = workArea.Right - FlyoutWidth - WorkAreaMargin;
+            if (left < workArea.Left + WorkAreaMargin)
+                left = workArea.Left + WorkAreaMargin;
+
+            double top = cursorDip.Y - flyoutHeight - CursorVerticalGap;
+            if (top < workArea.Top + WorkAreaMargin)
+                top = Math.Min(cursorDip.Y + CursorVerticalGap, workArea.Bottom - flyoutHeight - WorkAreaMargin);
+            if (top + flyoutHeight > workArea.Bottom - WorkAreaMargin)
+                top = workArea.Bottom - flyoutHeight - WorkAreaMargin;
+
+            return new Point(left, top);
+        }
+
+        /// <summary>
         /// Hides the flyout window if it is currently visible.
         /// </summary>
         private void HideFlyout()
         {
             try
             {
-                if (_flyoutWindow != null && _flyoutWindow.IsVisible)
+                if (_flyoutWindow.IsVisible)
                     _flyoutWindow.Hide();
             }
             catch (Exception ex)
@@ -601,18 +619,13 @@ namespace HP_Z440_FanControl.Helpers
         /// </summary>
         private void UpdateStatusHeader(string text, SymbolRegular symbol, Brush accentBrush)
         {
-            if (_statusText != null)
-                _statusText.Text = text;
-
-            if (_statusIcon != null)
-            {
-                _statusIcon.Symbol = symbol;
-                _statusIcon.Foreground = accentBrush;
-            }
+            _statusText.Text = text;
+            _statusIcon.Symbol = symbol;
+            _statusIcon.Foreground = accentBrush;
         }
 
         /// <summary>
-        /// Clears active mode checkmarks and row highlights when unprivileged or on unsupported hardware.
+        /// Clears active mode row highlights when unprivileged or on unsupported hardware.
         /// </summary>
         private void ClearModeHighlights()
         {
@@ -622,7 +635,7 @@ namespace HP_Z440_FanControl.Helpers
         }
 
         /// <summary>
-        /// Applies or removes semibold weight, checkmark visibility, and selection background on a mode row.
+        /// Applies or removes semibold weight and selection background on a mode row.
         /// </summary>
         private static void SetRowSelected(FlyoutRow row, bool isSelected)
         {
@@ -635,12 +648,18 @@ namespace HP_Z440_FanControl.Helpers
         }
 
         /// <summary>
-        /// Restores a row's resting background (selected fill or transparent).
+        /// Restores a row's background while preserving active mouse-over hover styling.
         /// </summary>
         private static void ApplyRowBackground(FlyoutRow row)
         {
             if (row?.Container == null)
                 return;
+
+            if (row.Container.IsMouseOver)
+            {
+                row.Container.SetResourceReference(Border.BackgroundProperty, ResHoverFill);
+                return;
+            }
 
             if (row.IsSelected)
                 row.Container.SetResourceReference(Border.BackgroundProperty, ResSelectedFill);
@@ -685,11 +704,30 @@ namespace HP_Z440_FanControl.Helpers
         }
 
         /// <summary>
-        /// Converts physical screen pixels to WPF device-independent pixels (DIPs),
-        /// remaining accurate even when the main window is hidden to the system tray.
+        /// Resolves the DPI scale factors for the monitor at <paramref name="cursorPx"/>,
+        /// ensuring accurate positioning across mixed-DPI multi-monitor setups even before the flyout is first shown.
         /// </summary>
-        private Point ConvertPixelsToDips(int pixelX, int pixelY)
+        private void GetDpiScaleAtPoint(System.Drawing.Point cursorPx, out double scaleX, out double scaleY)
         {
+            try
+            {
+                var pt = new Win32Point { X = cursorPx.X, Y = cursorPx.Y };
+                IntPtr hMonitor = MonitorFromPoint(pt, MonitorDefaultToNearest);
+                if (hMonitor != IntPtr.Zero &&
+                    GetDpiForMonitor(hMonitor, MdtEffectiveDpi, out uint dpiX, out uint dpiY) == 0 &&
+                    dpiX > 0 &&
+                    dpiY > 0)
+                {
+                    scaleX = dpiX / StandardDpi;
+                    scaleY = dpiY / StandardDpi;
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Per-monitor DPI lookup fallback: {ex.Message}");
+            }
+
             try
             {
                 PresentationSource source =
@@ -697,30 +735,43 @@ namespace HP_Z440_FanControl.Helpers
                     PresentationSource.FromVisual(_owner);
 
                 if (source?.CompositionTarget != null)
-                    return source.CompositionTarget.TransformFromDevice.Transform(new Point(pixelX, pixelY));
+                {
+                    Matrix m = source.CompositionTarget.TransformFromDevice;
+                    if (m.M11 > 0 && m.M22 > 0)
+                    {
+                        scaleX = 1.0 / m.M11;
+                        scaleY = 1.0 / m.M22;
+                        return;
+                    }
+                }
 
                 DpiScale dpi = VisualTreeHelper.GetDpi(_flyoutWindow ?? _owner);
                 if (dpi.DpiScaleX > 0 && dpi.DpiScaleY > 0)
-                    return new Point(pixelX / dpi.DpiScaleX, pixelY / dpi.DpiScaleY);
+                {
+                    scaleX = dpi.DpiScaleX;
+                    scaleY = dpi.DpiScaleY;
+                    return;
+                }
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"DPI transform fallback: {ex.Message}");
+                Debug.WriteLine($"VisualTree DPI fallback: {ex.Message}");
             }
 
-            return new Point(pixelX, pixelY);
+            scaleX = 1.0;
+            scaleY = 1.0;
         }
 
         /// <summary>
-        /// Returns the working area (in DIPs) of the monitor containing the specified cursor position.
+        /// Returns the working area (in DIPs) of the monitor containing <paramref name="cursorPx"/>.
         /// </summary>
-        private Rect GetWorkAreaDipsAtPoint(System.Drawing.Point cursorPx)
+        private static Rect GetWorkAreaDipsAtPoint(System.Drawing.Point cursorPx, double scaleX, double scaleY)
         {
             try
             {
                 Rectangle screenWorkPx = Forms.Screen.FromPoint(cursorPx).WorkingArea;
-                Point topLeft = ConvertPixelsToDips(screenWorkPx.Left, screenWorkPx.Top);
-                Point bottomRight = ConvertPixelsToDips(screenWorkPx.Right, screenWorkPx.Bottom);
+                Point topLeft = new Point(screenWorkPx.Left / scaleX, screenWorkPx.Top / scaleY);
+                Point bottomRight = new Point(screenWorkPx.Right / scaleX, screenWorkPx.Bottom / scaleY);
 
                 if (bottomRight.X > topLeft.X && bottomRight.Y > topLeft.Y)
                     return new Rect(topLeft, bottomRight);
@@ -740,8 +791,7 @@ namespace HP_Z440_FanControl.Helpers
         {
             try
             {
-                string exePath = Assembly.GetExecutingAssembly().Location;
-                if (!string.IsNullOrEmpty(exePath))
+                if (ProcessHelper.TryGetCurrentProcessInfo(out string exePath, out _))
                     return Icon.ExtractAssociatedIcon(exePath);
             }
             catch (Exception ex)
@@ -750,6 +800,21 @@ namespace HP_Z440_FanControl.Helpers
             }
 
             return null;
+        }
+
+        private void RunOnUiThread(Action action)
+        {
+            if (_isDisposed)
+                return;
+
+            if (_flyoutWindow != null && !_flyoutWindow.Dispatcher.CheckAccess())
+            {
+                if (!_flyoutWindow.Dispatcher.HasShutdownStarted)
+                    _flyoutWindow.Dispatcher.BeginInvoke(action);
+                return;
+            }
+
+            action();
         }
 
         /// <summary>
@@ -764,6 +829,54 @@ namespace HP_Z440_FanControl.Helpers
             catch (Exception ex)
             {
                 Debug.WriteLine($"TrayIconHelper action callback failed: {ex.Message}");
+            }
+        }
+
+        private void DisposeCore()
+        {
+            if (_isDisposed)
+                return;
+
+            _isDisposed = true;
+
+            try
+            {
+                if (_flyoutWindow != null)
+                {
+                    _flyoutWindow.SourceInitialized -= FlyoutWindow_SourceInitialized;
+                    _flyoutWindow.Deactivated -= FlyoutWindow_Deactivated;
+                    _flyoutWindow.PreviewKeyDown -= FlyoutWindow_PreviewKeyDown;
+                    _flyoutWindow.Close();
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"TrayIconHelper flyout cleanup failed: {ex.Message}");
+            }
+
+            try
+            {
+                if (_notifyIcon != null)
+                {
+                    _notifyIcon.MouseUp -= NotifyIcon_MouseUp;
+                    _notifyIcon.DoubleClick -= NotifyIcon_DoubleClick;
+                    _notifyIcon.Visible = false;
+                    _notifyIcon.Icon = null;
+                    _notifyIcon.Dispose();
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"TrayIconHelper NotifyIcon cleanup failed: {ex.Message}");
+            }
+
+            try
+            {
+                _extractedIcon?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"TrayIconHelper icon handle cleanup failed: {ex.Message}");
             }
         }
 

@@ -7,11 +7,11 @@ using System.Windows;
 // General Information about an assembly is controlled through the following
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
-[assembly: AssemblyTitle("HP Z440 Fan Control 1.0")]
+[assembly: AssemblyTitle("HP Z440 Fan Control 2.0")]
 [assembly: AssemblyDescription("C# WPF App to Manage the Fans on the HP Z440 Workstation")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("SMG")]
-[assembly: AssemblyProduct("HP Z440 Fan Control 1.0")]
+[assembly: AssemblyProduct("HP Z440 Fan Control 2.0")]
 [assembly: AssemblyCopyright("Copyright © SMG - December 2026")]
 [assembly: AssemblyTrademark("SMG - December 2026")]
 [assembly: AssemblyCulture("")]
@@ -48,5 +48,5 @@ using System.Windows;
 //      Build Number
 //      Revision
 //
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyFileVersion("2.0.0.0")]

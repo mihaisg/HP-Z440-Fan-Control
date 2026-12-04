@@ -21,6 +21,18 @@ namespace HP_Z440_FanControl.Models
         CustomCurve = 2
     }
 
+    /// <summary>
+    /// Memory fan behavior while the 4-point CPU custom curve is active.
+    /// </summary>
+    public enum CurveMemoryMode
+    {
+        /// <summary>Locks Memory fan(s) to a constant duty percentage (5%–100%, defaulted from BIOS).</summary>
+        FixedPercent = 0,
+
+        /// <summary>Ramps Memory fan(s) dynamically along the 4-point CPU curve.</summary>
+        FollowCurve = 1
+    }
+
     #endregion
 
     #region Curve Point Model
@@ -101,12 +113,15 @@ namespace HP_Z440_FanControl.Models
     #region Fan Profile Model
 
     /// <summary>
-    /// Serializable user configuration for manual presets and the 4-point custom fan curve.
+    /// Serializable user configuration for manual presets and the 4-point custom fan curves.
     /// </summary>
     [DataContract]
     public sealed class FanProfile
     {
         #region Limits & Defaults
+
+        /// <summary>Current JSON profile schema version. Files without a matching version are deleted and reset.</summary>
+        public const int CurrentSchemaVersion = 1;
 
         /// <summary>Minimum allowed curve point temperature (°C).</summary>
         public const int MinCurveTempC = 20;
@@ -114,21 +129,46 @@ namespace HP_Z440_FanControl.Models
         /// <summary>Maximum allowed curve point temperature (°C).</summary>
         public const int MaxCurveTempC = 100;
 
+        /// <summary>Maximum allowed Point 1 (idle) temperature (°C) so Points 2–4 cannot bunch at 98–100 °C.</summary>
+        public const int MaxIdleCurveTempC = 65;
+
+        /// <summary>Minimum temperature spacing (°C) between consecutive curve points.</summary>
+        public const int MinCurveTempStepC = 1;
+
+        /// <summary>Default Point 1 temperature threshold (°C).</summary>
         public const int DefaultCurveT1 = 38;
+
+        /// <summary>Default Point 1 target fan duty percentage (%).</summary>
         public const int DefaultCurveP1 = 15;
 
+        /// <summary>Default Point 2 temperature threshold (°C).</summary>
         public const int DefaultCurveT2 = 55;
+
+        /// <summary>Default Point 2 target fan duty percentage (%).</summary>
         public const int DefaultCurveP2 = 32;
 
+        /// <summary>Default Point 3 temperature threshold (°C).</summary>
         public const int DefaultCurveT3 = 70;
+
+        /// <summary>Default Point 3 target fan duty percentage (%).</summary>
         public const int DefaultCurveP3 = 62;
 
+        /// <summary>Default Point 4 temperature threshold (°C).</summary>
         public const int DefaultCurveT4 = 82;
+
+        /// <summary>Default Point 4 target fan duty percentage (%).</summary>
         public const int DefaultCurveP4 = Variables.MaxSafeDutyPercent;
+
+        /// <summary>Default fixed Memory fan duty percentage (%) when CurveMemMode is FixedPercent.</summary>
+        public const int DefaultCurveMemPercent = Variables.MinSafeDutyPercent;
 
         #endregion
 
         #region Properties
+
+        /// <summary>Schema version of this saved profile file.</summary>
+        [DataMember]
+        public int SchemaVersion { get; set; }
 
         /// <summary>Saved operating mode preference.</summary>
         [DataMember]
@@ -182,10 +222,25 @@ namespace HP_Z440_FanControl.Models
         [DataMember]
         public int CurveP4 { get; set; }
 
+        /// <summary>Memory fan behavior during Custom Curve mode (Fixed % vs. Follow Curve).</summary>
+        [DataMember]
+        public CurveMemoryMode CurveMemMode { get; set; }
+
+        /// <summary>Fixed duty percentage (5%–100%) applied to Memory fan(s) when CurveMemMode is FixedPercent.</summary>
+        [DataMember]
+        public int CurveMemPercent { get; set; }
+
+        /// <summary>Independent per-zone 4-point curve configuration and sync toggle.</summary>
+        [DataMember]
+        public AdvancedCurveProfile AdvancedCurve { get; set; }
+
         #endregion
 
         #region Construction & Serialization Guards
 
+        /// <summary>
+        /// Initializes a new fan profile populated with safe factory-friendly defaults.
+        /// </summary>
         public FanProfile()
         {
             ResetDefaults();
@@ -196,6 +251,7 @@ namespace HP_Z440_FanControl.Models
         /// </summary>
         public void ResetDefaults()
         {
+            SchemaVersion = CurrentSchemaVersion;
             Mode = FanControlMode.BiosAuto;
 
             ManualCpu = Variables.MinSafeDutyPercent;
@@ -214,6 +270,11 @@ namespace HP_Z440_FanControl.Models
 
             CurveT4 = DefaultCurveT4;
             CurveP4 = DefaultCurveP4;
+
+            CurveMemMode = CurveMemoryMode.FixedPercent;
+            CurveMemPercent = DefaultCurveMemPercent;
+
+            AdvancedCurve = new AdvancedCurveProfile();
         }
 
         /// <summary>
@@ -223,6 +284,7 @@ namespace HP_Z440_FanControl.Models
         private void OnDeserializing(StreamingContext context)
         {
             ResetDefaults();
+            SchemaVersion = 0;
         }
 
         /// <summary>
@@ -251,16 +313,26 @@ namespace HP_Z440_FanControl.Models
             ManualFront = ClampInt(ManualFront, minPct, maxPct);
             ManualMem = ClampInt(ManualMem, minPct, maxPct);
 
-            CurveP1 = ClampInt(CurveP1, minPct, maxPct);
-            CurveP2 = ClampInt(CurveP2, minPct, maxPct);
-            CurveP3 = ClampInt(CurveP3, minPct, maxPct);
-            CurveP4 = ClampInt(CurveP4, minPct, maxPct);
+            if (!Enum.IsDefined(typeof(CurveMemoryMode), CurveMemMode))
+                CurveMemMode = CurveMemoryMode.FixedPercent;
 
-            // Guarantee strictly ascending curve temperatures to prevent division-by-zero in interpolation
-            CurveT1 = ClampInt(CurveT1, MinCurveTempC, MaxCurveTempC - 3);
-            CurveT2 = ClampInt(CurveT2, CurveT1 + 1, MaxCurveTempC - 2);
-            CurveT3 = ClampInt(CurveT3, CurveT2 + 1, MaxCurveTempC - 1);
-            CurveT4 = ClampInt(CurveT4, CurveT3 + 1, MaxCurveTempC);
+            CurveMemPercent = ClampInt(CurveMemPercent, minPct, maxPct);
+
+            int t1 = CurveT1, p1 = CurveP1;
+            int t2 = CurveT2, p2 = CurveP2;
+            int t3 = CurveT3, p3 = CurveP3;
+            int t4 = CurveT4, p4 = CurveP4;
+
+            ChannelCurveConfig.SanitizeFourPointValues(ref t1, ref p1, ref t2, ref p2, ref t3, ref p3, ref t4, ref p4);
+
+            CurveT1 = t1; CurveP1 = p1;
+            CurveT2 = t2; CurveP2 = p2;
+            CurveT3 = t3; CurveP3 = p3;
+            CurveT4 = t4; CurveP4 = p4;
+
+            if (AdvancedCurve == null)
+                AdvancedCurve = new AdvancedCurveProfile();
+            AdvancedCurve.Sanitize();
         }
 
         #endregion
@@ -272,6 +344,44 @@ namespace HP_Z440_FanControl.Models
             if (value < min) return min;
             if (value > max) return max;
             return value;
+        }
+
+        /// <summary>
+        /// Returns the default temperature (°C) for curve point 1..4.
+        /// </summary>
+        public static int GetDefaultTemp(int pointIndex)
+        {
+            switch (pointIndex)
+            {
+                case 1: return DefaultCurveT1;
+                case 2: return DefaultCurveT2;
+                case 3: return DefaultCurveT3;
+                case 4: return DefaultCurveT4;
+                default:
+                    throw new ArgumentOutOfRangeException(
+                        nameof(pointIndex),
+                        pointIndex,
+                        $"Curve point index must be between 1 and {ChannelCurveConfig.PointCount}.");
+            }
+        }
+
+        /// <summary>
+        /// Returns the default duty percentage (%) for curve point 1..4.
+        /// </summary>
+        public static int GetDefaultDuty(int pointIndex)
+        {
+            switch (pointIndex)
+            {
+                case 1: return DefaultCurveP1;
+                case 2: return DefaultCurveP2;
+                case 3: return DefaultCurveP3;
+                case 4: return DefaultCurveP4;
+                default:
+                    throw new ArgumentOutOfRangeException(
+                        nameof(pointIndex),
+                        pointIndex,
+                        $"Curve point index must be between 1 and {ChannelCurveConfig.PointCount}.");
+            }
         }
 
         #endregion

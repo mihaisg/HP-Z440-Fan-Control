@@ -1,4 +1,5 @@
 ﻿using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -14,8 +15,12 @@ namespace HP_Z440_FanControl.Helpers
     {
         #region Constants
 
+        public const string CleanupArgFlag = "--cleanup";
+
         private const string DriverServiceName = "inpoutx64";
         private const string DriverFileName = "inpoutx64.sys";
+        private const string ServiceControlExeName = "sc.exe";
+        private const string DriversSubFolderName = "drivers";
 
         private const int WatchdogExitTimeoutMs = 10000;
         private const int PostExitSettleDelayMs = 250;
@@ -29,30 +34,23 @@ namespace HP_Z440_FanControl.Helpers
         #region Public Cleanup Entry Points
 
         /// <summary>
-        /// Spawns a detached --cleanup process that waits for the current (watchdog) PID to exit.
+        /// Spawns a detached --cleanup process from the system directory so it does not lock
+        /// the application folder while waiting for the current (watchdog) PID to exit.
         /// </summary>
         public static void LaunchCleanupAfterExit()
         {
             try
             {
-                string exePath;
-                int currentPid;
-                using (Process current = Process.GetCurrentProcess())
-                {
-                    exePath = current.MainModule?.FileName;
-                    currentPid = current.Id;
-                }
-
-                if (string.IsNullOrWhiteSpace(exePath))
+                if (!TryGetCurrentProcessInfo(out string exePath, out int currentPid, out _))
                     return;
 
                 using (Process.Start(new ProcessStartInfo
                 {
                     FileName = exePath,
-                    Arguments = $"--cleanup {currentPid}",
+                    Arguments = $"{CleanupArgFlag} {currentPid}",
+                    WorkingDirectory = Environment.SystemDirectory,
                     UseShellExecute = false,
-                    CreateNoWindow = true,
-                    WindowStyle = ProcessWindowStyle.Hidden
+                    CreateNoWindow = true
                 }))
                 {
                 }
@@ -71,7 +69,15 @@ namespace HP_Z440_FanControl.Helpers
         {
             try
             {
-                WaitForProcessExit(waitForPid, WatchdogExitTimeoutMs);
+                if (waitForPid <= 0)
+                    return;
+
+                if (!WaitForProcessExit(waitForPid, WatchdogExitTimeoutMs))
+                {
+                    Debug.WriteLine($"RunCleanup aborted: process {waitForPid} did not exit within {WatchdogExitTimeoutMs} ms.");
+                    return;
+                }
+
                 Thread.Sleep(PostExitSettleDelayMs);
 
                 // Abort cleanup if the user already launched a fresh instance of the app
@@ -80,19 +86,12 @@ namespace HP_Z440_FanControl.Helpers
 
                 if (ProcessHelper.IsRunningAsAdministrator())
                 {
-                    string scPath = Path.Combine(Environment.SystemDirectory, "sc.exe");
-
-                    RunHiddenCommand(scPath, $"stop {DriverServiceName}");
-                    Thread.Sleep(ServiceStopDelayMs);
-                    RunHiddenCommand(scPath, $"delete {DriverServiceName}");
-
-                    string driverPath = Path.Combine(
-                        Environment.GetFolderPath(Environment.SpecialFolder.System),
-                        "drivers",
-                        DriverFileName);
-
-                    TryDeleteFileWithRetry(driverPath, DeleteRetryAttempts, DeleteRetryDelayMs);
+                    UninstallKernelDriver();
                 }
+
+                // Re-check before removing cached binaries in case a new instance started during driver teardown
+                if (IsAnotherInstanceRunning())
+                    return;
 
                 TryDeleteFileWithRetry(Variables.InpOutDllPath, DeleteRetryAttempts, DeleteRetryDelayMs);
                 TryDeleteDirectoryIfEmptyWithRetry(Variables.LocalDataDirectory, DeleteRetryAttempts, DeleteRetryDelayMs);
@@ -105,13 +104,60 @@ namespace HP_Z440_FanControl.Helpers
 
         #endregion
 
-        #region Process & Command Helpers
+        #region Driver & Process Helpers
 
         /// <summary>
-        /// Checks whether another instance of this executable is currently running.
+        /// Stops and deletes the temporary inpoutx64 service and removes inpoutx64.sys from System32\drivers.
+        /// </summary>
+        private static void UninstallKernelDriver()
+        {
+            string systemDir = Environment.SystemDirectory;
+            string scPath = Path.Combine(systemDir, ServiceControlExeName);
+
+            RunHiddenCommand(scPath, $"stop {DriverServiceName}");
+            Thread.Sleep(ServiceStopDelayMs);
+            RunHiddenCommand(scPath, $"delete {DriverServiceName}");
+
+            string driverPath = Path.Combine(systemDir, DriversSubFolderName, DriverFileName);
+            TryDeleteFileWithRetry(driverPath, DeleteRetryAttempts, DeleteRetryDelayMs);
+        }
+
+        /// <summary>
+        /// Reads the current process executable path, PID, and process name in a single lookup.
+        /// </summary>
+        private static bool TryGetCurrentProcessInfo(out string exePath, out int pid, out string processName)
+        {
+            exePath = null;
+            pid = 0;
+            processName = null;
+
+            try
+            {
+                using (Process current = Process.GetCurrentProcess())
+                {
+                    exePath = current.MainModule?.FileName;
+                    pid = current.Id;
+                    processName = current.ProcessName;
+                }
+
+                return !string.IsNullOrWhiteSpace(exePath);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"TryGetCurrentProcessInfo failed: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Checks whether another live instance of this application is currently running.
+        /// Fails safe (returns true) if process enumeration is denied or encounters an unexpected error.
         /// </summary>
         private static bool IsAnotherInstanceRunning()
         {
+            if (IsSingleInstanceMutexHeldByAnotherProcess())
+                return true;
+
             try
             {
                 using (Process current = Process.GetCurrentProcess())
@@ -121,8 +167,23 @@ namespace HP_Z440_FanControl.Helpers
                     {
                         foreach (Process p in matches)
                         {
-                            if (p.Id != current.Id)
+                            if (p.Id == current.Id)
+                                continue;
+
+                            try
+                            {
+                                if (!p.HasExited)
+                                    return true;
+                            }
+                            catch (Win32Exception)
+                            {
+                                // Access denied typically indicates an elevated instance is running
                                 return true;
+                            }
+                            catch (InvalidOperationException)
+                            {
+                                // Process exited between enumeration and HasExited check
+                            }
                         }
                     }
                     finally
@@ -131,46 +192,106 @@ namespace HP_Z440_FanControl.Helpers
                             p.Dispose();
                     }
                 }
+
+                return false;
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"IsAnotherInstanceRunning check failed: {ex.Message}");
+                Debug.WriteLine($"IsAnotherInstanceRunning check failed (failing safe): {ex.Message}");
+                return true;
             }
-
-            return false;
         }
 
         /// <summary>
-        /// Waits up to <paramref name="timeoutMs"/> for the specified process ID to exit.
+        /// Non-blockingly probes the single-instance mutex; returns true if already owned by another session/process.
         /// </summary>
-        private static void WaitForProcessExit(int pid, int timeoutMs)
+        private static bool IsSingleInstanceMutexHeldByAnotherProcess()
+        {
+            Mutex mutex = null;
+            try
+            {
+                mutex = new Mutex(false, Variables.SingleInstanceMutexName);
+                bool acquired = false;
+                try
+                {
+                    acquired = mutex.WaitOne(0);
+                    return !acquired;
+                }
+                catch (AbandonedMutexException)
+                {
+                    // Previous owner exited abruptly; release immediately so cleanup does not hold it
+                    acquired = true;
+                    return false;
+                }
+                finally
+                {
+                    if (acquired)
+                        mutex.ReleaseMutex();
+                }
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // Held by an elevated instance with a restricted ACL
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Single-instance mutex probe failed: {ex.Message}");
+                return false;
+            }
+            finally
+            {
+                mutex?.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Waits up to <paramref name="timeoutMs"/> for the specified watchdog PID to exit.
+        /// Guards against PID reuse by verifying the target process name matches this executable.
+        /// </summary>
+        private static bool WaitForProcessExit(int pid, int timeoutMs)
         {
             if (pid <= 0)
-                return;
+                return false;
+
+            TryGetCurrentProcessInfo(out _, out _, out string expectedName);
 
             try
             {
                 using (Process p = Process.GetProcessById(pid))
                 {
-                    p.WaitForExit(timeoutMs);
+                    if (!string.IsNullOrEmpty(expectedName) &&
+                        !string.Equals(p.ProcessName, expectedName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        // Original watchdog already exited and Windows reassigned the PID
+                        return true;
+                    }
+
+                    if (p.HasExited)
+                        return true;
+
+                    return p.WaitForExit(timeoutMs);
                 }
             }
             catch (ArgumentException)
             {
-                // Watchdog already exited before lookup
+                // Target process already exited before lookup
+                return true;
             }
             catch (InvalidOperationException)
             {
-                // Watchdog exited between lookup and WaitForExit
+                // Target process exited between lookup and WaitForExit
+                return true;
             }
             catch (Exception ex)
             {
                 Debug.WriteLine($"WaitForProcessExit failed: {ex.Message}");
+                return false;
             }
         }
 
         /// <summary>
-        /// Executes a system utility hidden with no window and waits briefly for completion.
+        /// Executes a system utility with no window and terminates it if it exceeds <see cref="CommandTimeoutMs"/>.
         /// </summary>
         private static void RunHiddenCommand(string fileName, string args)
         {
@@ -181,11 +302,24 @@ namespace HP_Z440_FanControl.Helpers
                     FileName = fileName,
                     Arguments = args,
                     UseShellExecute = false,
-                    CreateNoWindow = true,
-                    WindowStyle = ProcessWindowStyle.Hidden
+                    CreateNoWindow = true
                 }))
                 {
-                    p?.WaitForExit(CommandTimeoutMs);
+                    if (p == null)
+                        return;
+
+                    if (!p.WaitForExit(CommandTimeoutMs))
+                    {
+                        try
+                        {
+                            if (!p.HasExited)
+                                p.Kill();
+                        }
+                        catch (Exception killEx)
+                        {
+                            Debug.WriteLine($"Failed to terminate timed-out command '{fileName} {args}': {killEx.Message}");
+                        }
+                    }
                 }
             }
             catch (Exception ex)
@@ -199,7 +333,7 @@ namespace HP_Z440_FanControl.Helpers
         #region File System Cleanup Helpers
 
         /// <summary>
-        /// Attempts to delete a file with retries to allow OS handle/driver release.
+        /// Attempts to delete a file with retries, clearing read-only attributes if needed.
         /// </summary>
         private static void TryDeleteFileWithRetry(string path, int attempts, int delayMs)
         {
@@ -216,6 +350,26 @@ namespace HP_Z440_FanControl.Helpers
                     File.Delete(path);
                     return;
                 }
+                catch (FileNotFoundException)
+                {
+                    return;
+                }
+                catch (DirectoryNotFoundException)
+                {
+                    return;
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    TryClearReadOnlyAttribute(path);
+                    if (i == attempts - 1)
+                    {
+                        Debug.WriteLine($"Failed to delete read-only/locked file '{path}' after {attempts} attempts.");
+                    }
+                    else
+                    {
+                        Thread.Sleep(delayMs);
+                    }
+                }
                 catch (Exception ex)
                 {
                     if (i == attempts - 1)
@@ -227,6 +381,20 @@ namespace HP_Z440_FanControl.Helpers
                         Thread.Sleep(delayMs);
                     }
                 }
+            }
+        }
+
+        private static void TryClearReadOnlyAttribute(string path)
+        {
+            try
+            {
+                FileAttributes attrs = File.GetAttributes(path);
+                if ((attrs & FileAttributes.ReadOnly) != 0)
+                    File.SetAttributes(path, attrs & ~FileAttributes.ReadOnly);
+            }
+            catch
+            {
+                // Best-effort attribute clear
             }
         }
 
@@ -249,6 +417,10 @@ namespace HP_Z440_FanControl.Helpers
                         return;
 
                     Directory.Delete(path, recursive: false);
+                    return;
+                }
+                catch (DirectoryNotFoundException)
+                {
                     return;
                 }
                 catch (Exception ex)
