@@ -112,6 +112,12 @@
         scroll-margin-top: 72px;
       }
 
+      .section-alt {
+        background-color: var(--bg-surface);
+        border-top: 1px solid var(--border-color);
+        border-bottom: 1px solid var(--border-color);
+      }
+
       /* --- Navigation --- */
       nav {
         position: fixed;
@@ -176,8 +182,8 @@
         gap: 8px;
         color: var(--text-secondary);
         text-decoration: none;
-        margin-left: 28px;
-        font-size: 0.95rem;
+        margin-left: 26px;
+        font-size: 0.94rem;
         font-weight: 500;
         transition: color 0.2s;
       }
@@ -218,7 +224,7 @@
         border: none;
         color: var(--text-secondary);
         cursor: pointer;
-        margin-left: 24px;
+        margin-left: 22px;
         padding: 8px;
         border-radius: 50%;
         display: inline-flex;
@@ -319,7 +325,7 @@
       .hero > p {
         font-size: 1.15rem;
         color: var(--text-secondary);
-        max-width: 760px;
+        max-width: 780px;
         margin: 0 auto 32px auto;
       }
 
@@ -391,7 +397,7 @@
         text-overflow: ellipsis;
       }
 
-      /* --- Core Pillars Grid --- */
+      /* --- Core Grids & Cards --- */
       .grid-3 {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
@@ -405,6 +411,10 @@
         border-radius: var(--radius-md);
         padding: 32px;
         transition: 0.2s ease;
+      }
+
+      .section-alt .card {
+        background-color: var(--bg-base);
       }
 
       .card:hover {
@@ -442,6 +452,18 @@
         fill: currentColor;
       }
 
+      .mode-badge {
+        display: inline-block;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--accent-color);
+        background: rgba(96, 205, 255, 0.12);
+        border: 1px solid rgba(96, 205, 255, 0.24);
+        padding: 3px 10px;
+        border-radius: 999px;
+        margin-bottom: 14px;
+      }
+
       /* --- Feature List Grid --- */
       .feature-list {
         display: grid;
@@ -477,6 +499,73 @@
       .feature-item div span {
         color: var(--text-secondary);
         font-size: 0.9rem;
+      }
+
+      /* --- Technical Tables & Sequence List --- */
+      .tech-block {
+        margin-top: 36px;
+      }
+
+      .tech-block h3 {
+        font-size: 1.2rem;
+        margin-bottom: 12px;
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        background-color: var(--bg-base);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        font-size: 0.92rem;
+      }
+
+      th, td {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border-color);
+        vertical-align: top;
+      }
+
+      th {
+        background-color: var(--bg-surface-elevated);
+        color: var(--text-primary);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      td {
+        color: var(--text-secondary);
+      }
+
+      tr:last-child td {
+        border-bottom: none;
+      }
+
+      .step-list {
+        list-style: decimal;
+        padding-left: 22px;
+        background: var(--bg-base);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        padding-top: 18px;
+        padding-bottom: 18px;
+        padding-right: 20px;
+      }
+
+      .step-list li {
+        color: var(--text-secondary);
+        font-size: 0.95rem;
+        margin-left: 16px;
+        margin-bottom: 8px;
+      }
+
+      .step-list li:last-child {
+        margin-bottom: 0;
       }
 
       /* --- Warning / Setup Boxes --- */
@@ -631,9 +720,17 @@
         .grid-3 {
           grid-template-columns: repeat(2, 1fr);
         }
+
+        nav {
+          padding: 14px 24px;
+        }
+
+        .nav-links a {
+          margin-left: 18px;
+        }
       }
 
-      @media (max-width: 768px) {
+      @media (max-width: 820px) {
         .hero {
           padding-top: 128px;
         }
@@ -721,6 +818,18 @@
           </svg> Features
         </a>
 
+        <a href="#modes">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z" />
+          </svg> Modes
+        </a>
+
+        <a href="#technical">
+          <svg viewBox="0 0 24 24">
+            <path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z" />
+          </svg> Technical
+        </a>
+
         <a href="#safety">
           <svg viewBox="0 0 24 24">
             <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z" />
@@ -748,18 +857,18 @@
     <header class="hero">
       <div class="hero-badge">
         <span class="hero-badge-dot"></span>
-        <span>Version 2.0 Released — Independent Curves &amp; Live Graph</span>
+        <span>Version 2.0 Released — Per-Fan Curve Matrix &amp; Live Graph</span>
       </div>
       <h1>Take complete control of your <br>
-        <span class="text-accent">Z440 workstation cooling.</span>
+        <span class="text-accent">Z440 workstation cooling</span>
       </h1>
-      <p>A lightweight, native Fluent UI Windows utility built exclusively for the HP Z440 Workstation (212B). Quiet idle noise or dial in independent per-fan curves with real-time RPM graphing and automatic BIOS FAN PWMs restoration.</p>
+      <p>Native Fluent UI fan monitoring, custom per-fan curves, and live telemetry built exclusively for the HP Z440 Workstation (<code>212B</code>). Quiet idle noise or dial in independent fan channels with real-time RPM graphing, SHA-256 driver verification, and automatic BIOS PWM restoration.</p>
 
       <div class="hero-meta">
         <span class="meta-pill">Windows 10 / 11 (x64)</span>
         <span class="meta-pill">.NET Framework 4.8.1</span>
         <span class="meta-pill">HP Z440 (212B)</span>
-        <span class="meta-pill">Auto Cleanup & Restore</span>
+        <span class="meta-pill">Auto Cleanup &amp; Restore Fan Profiles</span>
       </div>
 
       <div class="hero-actions">
@@ -778,8 +887,8 @@
       <!-- App Screenshot Gallery (1.png - 7.png) -->
       <div class="hero-gallery">
         <div class="gallery-card" onclick="openModal(0)">
-          <img src="img/1.png" alt="Standard User Prompt (Admin Required)">
-          <div class="gallery-caption">1. Admin Required Prompt</div>
+          <img src="img/1.png" alt="Standard User Prompt (Elevation Required)">
+          <div class="gallery-caption">1. Elevation Required Prompt</div>
         </div>
         <div class="gallery-card" onclick="openModal(1)">
           <img src="img/2.png" alt="BIOS Auto Mode">
@@ -794,16 +903,16 @@
           <div class="gallery-caption">4. Custom Curve (Synced + Mem)</div>
         </div>
         <div class="gallery-card" onclick="openModal(4)">
-          <img src="img/5.png" alt="Custom 4-Point Fan Curve (Independent Matrix)">
+          <img src="img/5.png" alt="Custom 4-Point Fan Curve (Independent Per-Fan Matrix)">
           <div class="gallery-caption">5. Independent Per-Fan Matrix</div>
         </div>
         <div class="gallery-card" onclick="openModal(5)">
           <img src="img/6.png" alt="Live Telemetry Graph">
-          <div class="gallery-caption">6. Dual-Pane Live Graph</div>
+          <div class="gallery-caption">6. Live Telemetry Graph</div>
         </div>
         <div class="gallery-card" onclick="openModal(6)">
-          <img src="img/7.png" alt="Live Graph & System Tray Menu">
-          <div class="gallery-caption">7. Live Graph &amp; Tray Menu</div>
+          <img src="img/7.png" alt="System Tray Menu">
+          <div class="gallery-caption">7. System Tray Menu</div>
         </div>
       </div>
     </header>
@@ -811,7 +920,7 @@
     <!-- Core Pillars Section -->
     <section class="container section-padding" id="features">
       <h2 class="text-center" style="font-size: 2.4rem; margin-bottom: 14px;">Precision cooling. <br>Engineered with multi-layer failsafes.</h2>
-      <p class="text-center text-secondary" style="max-width: 680px; margin: 0 auto;">Adapts dynamically to your installed fans while keeping every hardware write, validated, and reversible.</p>
+      <p class="text-center text-secondary" style="max-width: 680px; margin: 0 auto;">Adapts dynamically to your installed fans while keeping every hardware write serialized, validated, and reversible.</p>
 
       <div class="grid-3">
         <div class="card">
@@ -820,8 +929,8 @@
               <path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z" />
             </svg>
           </div>
-          <h3>Unified Sync &amp; Independent Curves</h3>
-          <p>Tune all detected fans side by side in a 4-point matrix with 2 °C hysteresis. Keep <strong>Sync All Fans</strong> checked with a dedicated <strong>Memory Fans</strong> override (<code>Fixed %</code>\<code>Follow Curve</code>) or uncheck it to run independent curves per channel.</p>
+          <h3>Unified Per-Fan Curve Matrix</h3>
+          <p>Configure all detected fans (<code>CPU</code>, <code>Rear</code>, <code>Front</code>, <code>Mem</code>) side by side in a 4-point matrix with 2 °C hysteresis. Toggle <strong>Sync All Fans</strong> with a dedicated <strong>Memory Fans</strong> override (<code>Fixed %</code> / <code>Follow Curve</code>) or uncheck it to tune every fan independently without losing either profile.</p>
         </div>
 
         <div class="card">
@@ -830,8 +939,8 @@
               <path d="M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z" />
             </svg>
           </div>
-          <h3>Dual-Pane Live Graph</h3>
-          <p>Switch to the <strong>Live Graph</strong> tab in any mode to see the <strong>CPU °C</strong> temp alongside color-coded per-fan RPM speed.</p>
+          <h3>Dual-Pane Live Telemetry Graph</h3>
+          <p>Switch to the native <strong>Live Graph</strong> tab in any operating mode to plot rolling <strong>CPU °C</strong> and color-coded per-fan <strong>RPM</strong> traces with live legend readouts, mouse hover inspection, and instant graph reset.</p>
         </div>
 
         <div class="card">
@@ -840,8 +949,8 @@
               <path d="M12 2a5 5 0 0 0-5 5v6.26A4.99 4.99 0 0 0 5 17a5 5 0 0 0 10 0c0-1.63-.78-3.08-2-3.99V7a5 5 0 0 0-1-3zm1 15a1 1 0 1 1-2 0 1 1 0 0 1 2 0z" />
             </svg>
           </div>
-          <h3>85 °C Thermal &amp; Wake Safety</h3>
-          <p>Automatically forces all detected fans to <strong>100%</strong> if CPU reaches <code>≥ 85 °C</code> (releasing at <code>≤ 81 °C</code>), escalates to <strong>60%</strong> failsafe duty on sensor faults, and re-applies Manual speeds after Sleep/Hibernate wake.</p>
+          <h3>85 °C Thermal &amp; Wake Protection</h3>
+          <p>Forces all detected fans to <strong>100%</strong> at <code>≥ 85 °C</code> (releasing at <code>≤ 81 °C</code>), falls back to <strong>60%</strong> failsafe duty after three consecutive invalid (<code>≤ 0 °C</code>) CPU reads, and automatically re-applies Manual speeds after Sleep/Hibernate resets.</p>
         </div>
 
         <div class="card">
@@ -850,8 +959,8 @@
               <path d="M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm0-9C9.5 2 8.2 3.8 8.8 6.1c.4 1.5 1.3 2.7 2.2 3.4-.9-.2-2.2-.2-3.7.2C5 10.3 3.2 9 3.2 6.5 2.4 7.8 2 9.4 2 11c0 2.5 1.8 3.8 4.1 3.2 1.5-.4 2.7-1.3 3.4-2.2-.2.9-.2 2.2.2 3.7.6 2.3-.7 4.1-3.2 4.1 1.3.8 2.9 1.2 4.5 1.2 2.5 0 3.8-1.8 3.2-4.1-.4-1.5-1.3-2.7-2.2-3.4.9.2 2.2.2 3.7-.2 2.3-.6 4.1.7 4.1 3.2.8-1.3 1.2-2.9 1.2-4.5 0-2.5-1.8-3.8-4.1-3.2-1.5.4-2.7 1.3-3.4 2.2.2-.9.2-2.2-.2-3.7-.6-2.3.7-4.1 3.2-4.1C15.2 2.4 13.6 2 12 2z" />
             </svg>
           </div>
-          <h3>Dynamic Fan Detection</h3>
-          <p>Centralized tachometer detection adapts telemetry tiles, manual sliders, curve columns, graph legends automatically to whichever physical fans are installed.</p>
+          <h3>Dynamic Hardware Detection</h3>
+          <p>Automatically adapts telemetry tiles, manual sliders, curve columns, graph legends, and EC writes to whichever physical fans (<code>0–4</code> channels: <code>CPU</code>, <code>Rear</code>, <code>Front</code>, <code>Mem1</code>, <code>Mem2</code>) are installed.</p>
         </div>
 
         <div class="card">
@@ -860,8 +969,8 @@
               <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z" />
             </svg>
           </div>
-          <h3>Calibrated PWM</h3>
-          <p>Clears the HP Rear coupling mask (<code>0xA9</code>) and commits all detected channels inside a single <code>0x04</code> host-write cycle using calibrated Z440 hardware ceilings (<code>0x80</code> chassis/CPU, <code>0xCC</code> Memory).</p>
+          <h3>Calibrated PWM Control</h3>
+          <p>Clears the HP Rear coupling mask (<code>0x08A9</code>) and commits all detected channels inside a single <code>0x0804</code> host-write lock cycle, scaling 5%–100% linearly from the <code>0x0D</code> floor to Z440 ceilings (<code>0x80</code> CPU/Rear/Front, <code>0xCC</code> Memory).</p>
         </div>
 
         <div class="card">
@@ -870,8 +979,36 @@
               <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z" />
             </svg>
           </div>
-          <h3>Auto Cleanup & Restore</h3>
-          <p>Restores factory BIOS FANs default on exit or forced kill and removes the kernel driver automatically.</p>
+          <h3>Restore &amp; Cleanup</h3>
+          <p>Starts safely in <strong>BIOS Auto</strong>, snapshots factory BIOS PWM floors on launch, restores firmware control on exit or crash via a background process and removes the kernel driver service on close.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Three Operating Modes Section -->
+    <section class="section-alt section-padding" id="modes">
+      <div class="container">
+        <h2 class="text-center" style="font-size: 2.2rem; margin-bottom: 14px;">Three operating modes. Instant switching.</h2>
+        <p class="text-center text-secondary" style="max-width: 720px; margin: 0 auto;">Always boots safely in <strong>BIOS Auto Mode</strong>—even with a saved JSON profile—so native HP firmware stays in charge until you explicitly switch from the dashboard or system tray.</p>
+
+        <div class="grid-3">
+          <div class="card">
+            <span class="mode-badge">Mode 1 · Safe Default</span>
+            <h3>BIOS Auto Mode</h3>
+            <p>Leaves HP's native motherboard firmware curve in full control while monitoring real-time CPU &amp; Ambient temperatures, the WMI <code>FAN Idle Mode</code> bar, per-fan RPM + PWM %, and the Live Telemetry Graph.</p>
+          </div>
+
+          <div class="card">
+            <span class="mode-badge">Mode 2 · Direct Duty</span>
+            <h3>Manual Speed (5%–100%)</h3>
+            <p>Unlocks precision sliders for every detected channel (<code>CPU</code>, <code>Rear</code>, <code>Front</code>, and paired <code>Memory Fans</code>). Commit single fans via <strong>Set</strong> or apply all channels with <strong>Apply All</strong>, with automatic recovery on wake from Sleep/Hibernate.</p>
+          </div>
+
+          <div class="card">
+            <span class="mode-badge">Mode 3 · Dynamic Thermal</span>
+            <h3>Custom 4-Point Fan Curve</h3>
+            <p>Configure <strong>Idle</strong>, <strong>Light</strong>, <strong>Load</strong>, and <strong>Max</strong> points with 2 °C hysteresis and input validation. Switch freely between <strong>Synced</strong> (with Memory override) and <strong>Independent</strong> per-fan curves while tracking live <code>JSON Saved</code> status.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -887,8 +1024,8 @@
             <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11z" />
           </svg>
           <div>
-            <strong>Full JSON Profile Support</strong>
-            <span>Saves manual slider speeds, Synced curves, Independent curves, and Memory overrides.</span>
+            <strong>JSON Profile Persistence</strong>
+            <span>Saves manual slider speeds, Synced &amp; Independent curves, and Memory Fan settings to <code>%LOCALAPPDATA%</code>.</span>
           </div>
         </div>
 
@@ -898,7 +1035,7 @@
           </svg>
           <div>
             <strong>Native Fluent UI Design</strong>
-            <span>Built with WPF-UI for Windows 10 &amp; 11 with automatic panel dimming per active mode.</span>
+            <span>Built with WPF-UI for Windows 10 &amp; 11 with live telemetry cards and non-jumping scrollable Activity Logs.</span>
           </div>
         </div>
 
@@ -907,8 +1044,8 @@
             <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z" />
           </svg>
           <div>
-            <strong>Z440 Model Verification</strong>
-            <span>Checks WMI and the BIOS registry to confirm an HP Z440 before accessing hardware ports.</span>
+            <strong>Z440 Board Lockout Protection</strong>
+            <span>Verifies the HP Z440 (<code>212B</code>) via WMI and BIOS registry keys, automatically locking hardware writes on non-Z440 boards.</span>
           </div>
         </div>
 
@@ -918,7 +1055,7 @@
           </svg>
           <div>
             <strong>HP BIOS WMI Detection</strong>
-            <span>Queries <code>root\HP\InstrumentedBIOS</code> to display the active 6-step <code>FAN Idle Mode</code>.</span>
+            <span>Queries <code>root\HP\InstrumentedBIOS</code> to display the 6-step <code>FAN Idle Mode</code> bar (<code>------</code> to <code>++++++</code>) with EC floor fallback.</span>
           </div>
         </div>
 
@@ -928,7 +1065,7 @@
           </svg>
           <div>
             <strong>2 °C Hysteresis Curve Engine</strong>
-            <span>Piecewise linear 4-point interpolation prevents rapid fan ramping on brief CPU spikes.</span>
+            <span>Per-zone hysteresis and piecewise linear 4-point interpolation prevent annoying fan ramping on brief CPU spikes.</span>
           </div>
         </div>
 
@@ -937,18 +1074,18 @@
             <path d="M21 3H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H3V5h18v14z" />
           </svg>
           <div>
-            <strong>Direct Mode UAC &amp; Tray Menu</strong>
-            <span>Click any mode from the toolbar or tray menu as a standard user to elevate and enter that mode directly.</span>
+            <strong>Direct Mode UAC &amp; Tray Control</strong>
+            <span>Click any mode button from the toolbar or tray icon as a standard user to elevate via UAC and enter that mode immediately.</span>
           </div>
         </div>
 
         <div class="feature-item">
           <svg viewBox="0 0 24 24">
-            <path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z" />
+            <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6z" />
           </svg>
           <div>
-            <strong>Calibrated PWM Ceilings</strong>
-            <span>Scales 5%–100% duty to Z440 hardware limits (<code>0x80</code> chassis/CPU, <code>0xCC</code> Memory).</span>
+            <strong>SHA-256 Verification &amp; Glitch Filtering</strong>
+            <span>Validates <code>inpoutx64.dll</code> via SHA-256 before loading, serializes I/O via <code>Global\HPZ_EC_Mailbox_Lock</code>, and filters <code>0xFF</code> bus glitches.</span>
           </div>
         </div>
 
@@ -958,7 +1095,7 @@
           </svg>
           <div>
             <strong>Zero Leftover Driver Footprint</strong>
-            <span>Automatically stops and deletes the <code>inpoutx64</code> service, driver, and cached DLL on exit while keeping saved JSON profiles intact.</span>
+            <span>Auto stops and deletes the <code>inpoutx64</code> service, driver, and cached DLL on exit while keeping JSON profiles intact.</span>
           </div>
         </div>
 
@@ -967,33 +1104,198 @@
             <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11z" />
           </svg>
           <div>
-            <strong>Standalone x64 Binary</strong>
-            <span>Bundled via Costura.Fody with embedded <code>inpoutx64.dll</code>—extract and run immediately.</span>
+            <strong>Standalone x64 Executable</strong>
+            <span>Bundled via Costura.Fody into a single portable application and run with zero installer bloat.</span>
           </div>
         </div>
       </div>
+    </section>
 
-      <!-- Setup Requirements & Hardware Disclaimer -->
-      <div id="safety">
-        <div class="setup-box">
-          <h4>System Requirements &amp; Windows Security Setup</h4>
-          <p>
-            <strong>Runtime &amp; Permissions:</strong> Requires Windows 10 or 11 (x64) with <strong>.NET Framework 4.8.1</strong> enabled and <strong>Administrator privileges</strong> (click <em>Run as Admin</em> or any mode button if launched as a standard user).
-          </p>
-          <p>
-            <strong>Core Isolation Settings:</strong> Because <code>inpoutx64.sys</code> performs direct hardware port I/O, turn <strong>Off</strong> both <strong>Memory integrity</strong> and <strong>Local Security Authority protection</strong> under <em>Windows Security &rarr; Device security &rarr; Core isolation</em> before running.
-          </p>
+    <!-- Technical Details & Register Reference Section -->
+    <section class="section-alt section-padding" id="technical">
+      <div class="container">
+        <h2 style="font-size: 2.1rem; margin-bottom: 12px;">NPCD379H Super I/O Technical Architecture</h2>
+        <p class="text-secondary" style="max-width: 920px;">Communicates with the HP Z440's <strong>NPCD379H</strong> Hardware Monitor across its 16-page x86 I/O window (<code>0x0800–0x08FE</code>, page selector at <code>0x08FF</code>). All transactions run under <code>Global\HPZ_EC_Mailbox_Lock</code>, cap PWM writes at <code>≤ 0xFE</code>, write 8-bit PWM duties exclusively to <strong>Page 1</strong>, and treat <strong>Page 0</strong> tachometers as strictly read-only.</p>
+
+        <div class="tech-block">
+          <h3>1. Write Addresses (Unlocking, Decoupling &amp; PWM Control)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Function</th>
+                  <th>x86 I/O Port</th>
+                  <th>HWM Page &amp; Offset</th>
+                  <th>Constant</th>
+                  <th>Values Written</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Page Selector</strong></td>
+                  <td><code>0x08FF</code></td>
+                  <td>Global (<code>0xFF</code>)</td>
+                  <td><code>HwmPagePort</code></td>
+                  <td><code>0x00</code> selects Page 0; <code>0x01</code> selects Page 1</td>
+                </tr>
+                <tr>
+                  <td><strong>Host Write Lock / Commit</strong></td>
+                  <td><code>0x0804</code></td>
+                  <td>Page 0, <code>0x04</code></td>
+                  <td><code>RegHostWriteCtrl</code></td>
+                  <td>Clear bit 0 (<code>ctrl &amp; 0xFE</code>) to unlock Page 1; set bit 0 (<code>ctrl | 0x01</code>) on Page 0 to commit</td>
+                </tr>
+                <tr>
+                  <td><strong>Decouple / Re-couple BIOS</strong></td>
+                  <td><code>0x08A9</code></td>
+                  <td>Page 1, <code>0xA9</code></td>
+                  <td><code>RegRearCoupleMask</code></td>
+                  <td><code>0x00</code> unlinks Rear from CPU/Front; <code>0x03</code> restores HP BIOS coupling</td>
+                </tr>
+                <tr>
+                  <td><strong>CPU Fan Speed (PWM)</strong></td>
+                  <td><code>0x0898</code></td>
+                  <td>Page 1, <code>0x98</code></td>
+                  <td><code>RegPwmCpu</code></td>
+                  <td><code>0x0D</code> (5% floor) to <code>0x80</code> (100% ceiling); <code>0x25</code> fallback restore</td>
+                </tr>
+                <tr>
+                  <td><strong>Memory Fans 1 &amp; 2 (PWM)</strong></td>
+                  <td><code>0x089A</code></td>
+                  <td>Page 1, <code>0x9A</code></td>
+                  <td><code>RegPwmMem</code></td>
+                  <td><code>0x0D</code> (5% floor) to <code>0xCC</code> (100% ceiling); <code>0x2C</code> fallback restore</td>
+                </tr>
+                <tr>
+                  <td><strong>Rear Exhaust Speed (PWM)</strong></td>
+                  <td><code>0x089C</code></td>
+                  <td>Page 1, <code>0x9C</code></td>
+                  <td><code>RegPwmRear</code></td>
+                  <td><code>0x0D</code> (5% floor) to <code>0x80</code> (100% ceiling); <code>0x23</code> fallback restore</td>
+                </tr>
+                <tr>
+                  <td><strong>Front PCIe Speed (PWM)</strong></td>
+                  <td><code>0x089D</code></td>
+                  <td>Page 1, <code>0x9D</code></td>
+                  <td><code>RegPwmFront</code></td>
+                  <td><code>0x0D</code> (5% floor) to <code>0x80</code> (100% ceiling); <code>0x25</code> fallback restore</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
-        <div class="info-box">
-          <h4>Hardware Disclaimer</h4>
-          <p>
-            <strong>HP Z440 (212B) Only:</strong> This utility communicates directly with motherboard hardware via low-level I/O ports and is provided "as is", without warranty of any kind. It was verified exclusively for the <strong>HP Z440 Workstation</strong> and must not be run on other models such as the HP Z640 or Z840.
-          </p>
-          <p>
-            <strong>Driver &amp; Anti-Cheat Notice:</strong> <code>inpoutx64.sys</code> is listed on Microsoft's Vulnerable Driver Blocklist and may be flagged by kernel-level anti-cheat services (such as Riot Vanguard, Easy Anti-Cheat, or BattlEye) while active. A background cleanup routine unloads and removes the driver automatically once you exit the utility.
-          </p>
+        <div class="tech-block">
+          <h3>2. Exact 6-Step Port Sequence</h3>
+          <ol class="step-list">
+            <li>Write <code>0x00</code> to <code>0x08FF</code> to select <strong>Page 0</strong>.</li>
+            <li>Read <code>0x0804</code> (<code>RegHostWriteCtrl</code>) and write back <code>ctrl &amp; 0xFE</code> to unlock host writes.</li>
+            <li>Write <code>0x01</code> to <code>0x08FF</code> to switch to <strong>Page 1</strong>.</li>
+            <li>Write <code>0x00</code> to <code>0x08A9</code> to decouple channels (or <code>0x03</code> when restoring BIOS mode).</li>
+            <li>Write the target PWM byte (<code>0x0D–0x80</code> or <code>0x0D–0xCC</code>, clamped <code>≤ 0xFE</code>) only to the selected/detected fan registers (<code>0x0898</code>, <code>0x089A</code>, <code>0x089C</code>, <code>0x089D</code>).</li>
+            <li>Write <code>0x00</code> to <code>0x08FF</code> to return to <strong>Page 0</strong>, then write <code>ctrl | 0x01</code> to <code>0x0804</code> to commit the new speeds and relock the controller.</li>
+          </ol>
         </div>
+
+        <div class="tech-block">
+          <h3>3. Read-Only RPM &amp; Thermal Addresses (Page 0 Feedback)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sensor / Tachometer</th>
+                  <th>x86 I/O Ports</th>
+                  <th>HWM Page &amp; Offset</th>
+                  <th>Constant</th>
+                  <th>Role in App</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Memory Fan 1 RPM</strong></td>
+                  <td><code>0x0864</code>, <code>0x0865</code></td>
+                  <td>Page 0, <code>0x64</code> (lo) &amp; <code>0x65</code> (hi)</td>
+                  <td><code>RegTachMem1</code></td>
+                  <td>Read-only 16-bit LE RPM feedback (<code>0x089A</code> controls speed)</td>
+                </tr>
+                <tr>
+                  <td><strong>Memory Fan 2 RPM</strong></td>
+                  <td><code>0x0866</code>, <code>0x0867</code></td>
+                  <td>Page 0, <code>0x66</code> (lo) &amp; <code>0x67</code> (hi)</td>
+                  <td><code>RegTachMem2</code></td>
+                  <td>Read-only 16-bit LE RPM feedback (<code>0x089A</code> controls speed)</td>
+                </tr>
+                <tr>
+                  <td><strong>Rear Exhaust RPM</strong></td>
+                  <td><code>0x086A</code>, <code>0x086B</code></td>
+                  <td>Page 0, <code>0x6A</code> (lo) &amp; <code>0x6B</code> (hi)</td>
+                  <td><code>RegTachRear</code></td>
+                  <td>Read-only 16-bit LE RPM feedback (<code>0x089C</code> controls speed)</td>
+                </tr>
+                <tr>
+                  <td><strong>Front PCIe RPM</strong></td>
+                  <td><code>0x086E</code>, <code>0x086F</code></td>
+                  <td>Page 0, <code>0x6E</code> (lo) &amp; <code>0x6F</code> (hi)</td>
+                  <td><code>RegTachFront</code></td>
+                  <td>Read-only 16-bit LE RPM feedback (<code>0x089D</code> controls speed)</td>
+                </tr>
+                <tr>
+                  <td><strong>CPU Cooler RPM</strong></td>
+                  <td><code>0x0872</code>, <code>0x0873</code></td>
+                  <td>Page 0, <code>0x72</code> (lo) &amp; <code>0x73</code> (hi)</td>
+                  <td><code>RegTachCpu</code></td>
+                  <td>Read-only 16-bit LE RPM feedback (<code>0x0898</code> controls speed)</td>
+                </tr>
+                <tr>
+                  <td><strong>CPU Temperature</strong></td>
+                  <td><code>0x0850</code></td>
+                  <td>Page 0, <code>0x50</code></td>
+                  <td><code>RegTempCpu</code></td>
+                  <td>Read-only °C input driving curves &amp; 85 °C thermal override</td>
+                </tr>
+                <tr>
+                  <td><strong>Ambient Temperature</strong></td>
+                  <td><code>0x0854</code></td>
+                  <td>Page 0, <code>0x54</code></td>
+                  <td><code>RegTempAmbient</code></td>
+                  <td>Read-only °C chassis intake telemetry</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Setup Requirements & Hardware Disclaimer -->
+    <section class="container section-padding" id="safety">
+      <h2 style="font-size: 2rem; margin-bottom: 10px;">Prerequisites &amp; Hardware Disclaimer</h2>
+      <p class="text-secondary">Review the required Windows Security configuration and low-level hardware notices before running.</p>
+
+      <div class="setup-box" style="margin-top: 28px;">
+        <h4>System Requirements &amp; Windows Security Setup</h4>
+        <p>
+          <strong>1. Runtime &amp; Permissions:</strong> Requires Windows 10 or 11 (x64) with <strong>.NET Framework 4.8.1</strong> enabled and <strong>Administrator privileges</strong> (click <em>Run as Admin</em> or any mode button from the toolbar/tray if launched as a standard user).
+        </p>
+        <p>
+          <strong>2. Core Isolation Settings:</strong> Because <code>inpoutx64.sys</code> performs direct x86 port I/O and appears on Microsoft's Vulnerable Driver Blocklist, open <em>Windows Security &rarr; Device security &rarr; Core isolation</em> and turn <strong>Off</strong> both <strong>Memory integrity</strong> and <strong>Local Security Authority protection</strong>.
+        </p>
+        <p>
+          <strong>3. Building from Source (Optional):</strong> Compiles as a single <code>x64</code> Release binary using <strong>Visual Studio 2026</strong> (or recent Visual Studio 2022 builds with <code>.slnx</code> support) with the <code>.NET desktop development</code> workload and <code>.NET Framework 4.8.1</code> targeting pack.
+        </p>
+      </div>
+
+      <div class="info-box">
+        <h4>Hardware &amp; Security Disclaimer</h4>
+        <p>
+          <strong>Provided "As Is" for HP Z440 (212B) Only:</strong> This software communicates directly with motherboard hardware via low-level I/O ports and overrides firmware-managed fan control without warranty of any kind. Verified exclusively for the <strong>HP Z440 Workstation</strong> (<code>212B</code> system board)—do not run on HP Z640, Z840, or other models (controls lock automatically if a non-Z440 board is detected).
+        </p>
+        <p>
+          <strong>Kernel Driver &amp; Anti-Cheat Notice:</strong> Kernel-level anti-cheat services (such as Riot Vanguard, Easy Anti-Cheat, and BattlEye) may flag or block execution while <code>inpoutx64.sys</code> is loaded. A detached cleanup routine stops and removes the service and cached driver files as soon as the utility exits.
+        </p>
+        <p>
+          <strong>BIOS Restoration Caveat:</strong> Firmware fan control is restored automatically on normal exit, Windows logoff/shutdown, or via the background process if terminated abruptly. However, an unrecoverable crash or sudden power loss can leave fans at their last commanded speed until the app is reopened or the workstation is rebooted.
+        </p>
       </div>
     </section>
 
@@ -1003,7 +1305,7 @@
         Support &amp; Community.
       </h2>
       <p class="text-center text-secondary" style="max-width: 620px; margin: 0 auto; font-size: 1.1rem;">
-        HP Z440 Fan Control is free and open source. Report bugs on GitHub or support ongoing development below.
+        HP Z440 Fan Control is free and open source. Report bugs on GitHub, star the repository, or support ongoing development below.
       </p>
 
       <div class="grid-3" style="margin-top: 40px;">
@@ -1034,7 +1336,7 @@
             </svg>
           </div>
           <h3>Music Manager WPF</h3>
-          <p>Support my Microsoft Store app</p>
+          <p>Check out my offline MP3 tagger &amp; organizer on Microsoft Store</p>
         </a>
       </div>
     </section>
@@ -1080,7 +1382,7 @@
         { src: "img/4.png", caption: "3. Custom 4-Point Fan Curve — Synced + Memory Override" },
         { src: "img/5.png", caption: "3. Custom 4-Point Fan Curve — Independent Per-Fan Matrix" },
         { src: "img/6.png", caption: "Dual-Pane Live Telemetry Graph (CPU °C & RPM)" },
-        { src: "img/7.png", caption: "Live Telemetry Graph & Fluent System Tray Menu" }
+        { src: "img/7.png", caption: "System Tray Menu" }
       ];
 
       let currentIndex = 0;
