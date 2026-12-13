@@ -16,7 +16,7 @@ All notable changes to **HP Z440 Fan Control** are documented in this file.
 - **Direct Mode Elevation (`--mode`):** Added CLI startup flags (`--mode bios|manual|curve`) allowing unprivileged toolbar and system tray actions to elevate via UAC and enter the selected mode immediately.
 
 ### Changed
-- **Atomic Hardware Writes:** Replaced sequential single-channel manual writes with atomic detected-only PWM commits (`ApplySelectedPwms`) inside a single `0x04` host-write cycle.
+- **Hardware Writes:** Replaced sequential single-channel manual writes with detected-only PWM commits (`ApplySelectedPwms`) inside a single `0x04` host-write cycle.
 - **All-Mode Graph Access:** Kept the **Curve** and **Live Graph** tabs interactive in BIOS Auto and Manual modes while dimming and locking inactive control inputs.
 - **Codebase Modularization:** Split `MainWindow.xaml.cs` into dedicated `partial class` files (`Tray`, `Telemetry`, `UiState`, `ProfileMapping`, `Commands`, `StatusAndHelpers`, `Events`).
 
@@ -39,5 +39,5 @@ All notable changes to **HP Z440 Fan Control** are documented in this file.
 - Initial Fluent UI release for HP Z440 Workstation fan monitoring and control.
 - **BIOS Auto**, **Manual Speed** (`5%–100%`), and basic **Custom 4-Point CPU Curve** modes.
 - Live CPU/Ambient temperature and chassis/memory tachometer telemetry.
-- HP BIOS WMI Fan Idle Mode detection and automatic factory PWM floor restoration via exit watchdog.
+- HP BIOS WMI Fan Idle Mode detection and automatic factory PWM floor restoration.
 - System tray integration, JSON curve saving, and bounded Activity Log output.
